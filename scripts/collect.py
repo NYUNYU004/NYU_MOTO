@@ -228,7 +228,7 @@ def article(src,url,hint,listed_date,current,excerpt=""):
         return None
     desc = clean(excerpt or data.get("description") or meta.get("og:description") or meta.get("description"))
     if len(desc)<32 or re.search(r"Welcome to|공식 홈페이지입니다|公式サイト",desc):
-        bodies = page.select(src.get("body","article p, .entry-content p, main p, [itemprop=articleBody] p, .view_cont p, .board-view p, .pp_releasebody p"))
+        bodies = page.select(src.get("body","article p, .entry-content p, main p, #release-contents > div, [itemprop=articleBody] p, .view_cont p, .board-view p, .pp_releasebody p"))
         desc = next((p.get_text(" ",strip=True) for p in bodies
                      if len(clean(p.get_text(" ",strip=True)))>=45 and not re.search(r"cookie|쿠키|javascript",p.get_text(" ",strip=True),re.I)),desc)
     figure = data.get("image")
@@ -434,7 +434,7 @@ def title_input(row):
 
 
 def summary_input(row):
-    raw = re.sub(r"https?://\S+|(?:^|\s)#[\w-]+"," ",row.get("summaryOriginal",""))
+    raw = re.sub(r"https?://\S+|(?:^|\s)#[\w-]+"," ",row.get("summaryOriginal") or "")
     return short(raw,280)
 
 
@@ -442,32 +442,39 @@ def apply_translation(rows,current,budget,reviewed):
     translator = LocalTranslator()
     for row in rows:
         row["tags"] = [label for label,pattern in TAGS.items() if re.search(pattern,row["titleOriginal"],re.I)]
-        if row.get("translationStatus") in ("translated","original") and row.get("titleKo"):
-            continue
-        if budget <= 0:
-            row.setdefault("translationStatus","pending")
+        summary = summary_input(row)
+        fields = [("titleKo",title_input(row)),("summaryKo",summary)]
+        missing = [(key,text) for key,text in fields if text and not (row.get(key) or "").strip()]
+        if not missing and row.get("translationStatus") in ("translated","original"):
             continue
         source = row["language"]
-        key = row["id"]
-        locked = reviewed.get(key,{})
-        review_matches = locked.get("titleOriginal") == row["titleOriginal"] and locked.get("summaryOriginal","") == row.get("summaryOriginal","")
-        if source != "ko" and not review_matches:
+        locked = reviewed.get(row["id"],{})
+        if (locked.get("titleOriginal") != row["titleOriginal"] or
+                locked.get("summaryOriginal","") != row.get("summaryOriginal","")):
+            locked = {}
+        needs_model = source != "ko" and any(not locked.get(key) for key,_ in missing)
+        if needs_model and budget <= 0:
+            row["translationStatus"] = "pending"
+            continue
+        if needs_model:
             budget -= 1
-        attempted = False
-        try:
-            attempted = True
-            if not row.get("titleKo"):
-                row["titleKo"] = locked.get("titleKo") if review_matches else translator.translate(title_input(row),source)
-            if not row.get("summaryKo") and summary_input(row):
-                row["summaryKo"] = locked.get("summaryKo") if review_matches else translator.translate(summary_input(row),source)
-                if not row["summaryKo"]:
-                    raise ValueError("Missing translated summary")
-            row["translationStatus"] = "original" if source=="ko" else "translated"
-            row["translationMethod"] = "original" if source=="ko" else "reviewed" if review_matches else "argos"
+        failed = False
+        for key,text in missing:
+            try:
+                translated = locked.get(key) or translator.translate(text,source)
+                if not translated or not translated.strip():
+                    raise ValueError("Empty translation")
+                row[key] = translated
+            except Exception as error:
+                failed = True
+                print("translate",row["id"],key,source,type(error).__name__,str(error)[:130],flush=True)
+        if failed:
+            row["translationStatus"] = "failed"
+            continue
+        row["translationStatus"] = "original" if source=="ko" else "translated"
+        if missing or not row.get("translatedAt"):
+            row["translationMethod"] = "original" if source=="ko" else "reviewed" if not needs_model else "argos"
             row["translatedAt"] = current
-        except Exception as error:
-            row["translationStatus"] = "failed" if attempted else "pending"
-            print("translate",key,source,type(error).__name__,str(error)[:130],flush=True)
 
 
 def main():

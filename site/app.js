@@ -1,6 +1,10 @@
 "use strict";
 const $ = (selector) => document.querySelector(selector);
 const names = {all:"전체",KTM:"KTM",DUCATI:"DUCATI",BMW:"BMW Motorrad",HONDA:"HONDA",YAMAHA:"YAMAHA"};
+const brandLogos = {
+  KTM:"brand-ktm.png",DUCATI:"brand-ducati.svg",BMW:"brand-bmw-dark.svg",
+  HONDA:"brand-honda.png",YAMAHA:"brand-yamaha.png"
+};
 const pages = {home:"홈",latest:"최신",articles:"글",videos:"영상",saved:"저장"};
 const icons = {
   home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>', clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
@@ -61,7 +65,34 @@ function preferences() {
 if (system.addEventListener) system.addEventListener("change",preferences);
 else system.addListener(preferences);
 preferences();
-$("#brands").innerHTML = Object.entries(names).map(([id,label]) => '<button type="button" data-brand="'+id+'">'+label+'</button>').join("");
+for (const [id,label] of Object.entries(names)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.brand = id;
+  button.setAttribute("aria-label",label);
+  const asset = brandLogos[id];
+  if (asset) {
+    button.title = label;
+    button.classList.add("brand-with-logo");
+    const logo = document.createElement("img");
+    logo.alt = "";
+    logo.className = "brand-logo";
+    logo.src = "./assets/"+asset;
+    if (id==="BMW") {
+      logo.classList.add("brand-logo-dark");
+      const light = logo.cloneNode();
+      light.src = "./assets/brand-bmw-light.svg";
+      light.classList.replace("brand-logo-dark","brand-logo-light");
+      button.append(light);
+    }
+    button.append(logo);
+  }
+  const name = document.createElement("span");
+  name.className = "brand-label";
+  name.textContent = label;
+  button.append(name);
+  $("#brands").append(button);
+}
 $("#region").value = filter.region;
 $("#query").value = filter.query;
 if (filter.query) setSearch(true);
@@ -238,6 +269,7 @@ function setSearch(open) {
 }
 document.addEventListener("error",event=>{
   if (!(event.target instanceof HTMLImageElement) || event.target.closest(".logo")) return;
+  event.target.closest(".brand-with-logo")?.classList.remove("brand-with-logo");
   event.target.closest(".article-link")?.classList.remove("with-image");
   event.target.hidden=true;
 },true);

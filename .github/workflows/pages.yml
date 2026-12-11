@@ -42,6 +42,7 @@ jobs:
           path: .model-cache
           key: nyu-argos-v2-${{ runner.os }}
       - uses: actions/cache/restore@v4
+        if: github.event_name != 'push'
         with:
           path: site/data/feed.json
           key: nyu-feed-${{ github.run_id }}-${{ github.run_attempt }}
