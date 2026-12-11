@@ -1,0 +1,331 @@
+"use strict";
+const $ = (selector) => document.querySelector(selector);
+const names = {all:"전체",KTM:"KTM",DUCATI:"DUCATI",BMW:"BMW Motorrad",HONDA:"HONDA",YAMAHA:"YAMAHA"};
+const pages = {home:"홈",latest:"최신",articles:"글",videos:"영상",saved:"저장"};
+const icons = {
+  home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>', clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+  article:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+  video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>', play:'<path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
+  bookmark:'<path d="M6 4h12v16l-6-4-6 4z"/>', search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v3l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-3l-1-2 2-3L7 5z"/>',
+  refresh:'<path d="M20 6v5h-5m5 0a8 8 0 1 0-.9 6"/>', arrow:'<path d="m9 5 7 7-7 7"/>',
+  bolt:'<path d="m13 2-8 12h6l-1 8 9-12h-6z" fill="currentColor" stroke="none"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>', like:'<path d="M7 10v10H3V10zm0 8 4 2h6l3-9-2-2h-4l1-4-2-2-5 7"/>'
+};
+function icon(name) {
+  return '<i data-icon="' + name + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg></i>';
+}
+document.querySelectorAll("i[data-icon]").forEach(node => { node.outerHTML = icon(node.dataset.icon); });
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
+function secureUrl(value) {
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? escapeHtml(url.href) : ""; }
+  catch { return ""; }
+}
+function readLocal(key, fallback) {
+  try { return JSON.parse(localStorage.getItem("nyumoto." + key)) ?? fallback; } catch { return fallback; }
+}
+function writeLocal(key, value) {
+  try { localStorage.setItem("nyumoto." + key, JSON.stringify(value)); } catch {}
+}
+const filter = {brand:"all",region:"all",source:"all",sort:"new",query:"",...readLocal("filters",{})};
+const prefs = {theme:"dark",size:"100",...readLocal("preferences",{})};
+const bookmarks = new Set(readLocal("bookmarks",[]));
+const read = new Set(readLocal("read",[]));
+const system = matchMedia("(prefers-color-scheme: light)");
+const splitHome = matchMedia("(min-width: 681px)");
+let page, limit = 20, items = [], byId = new Map(), loaded = false, loading = false, problem = false;
+let coverage = new Map();
+const timeOpts = {timeZone:"Asia/Seoul"};
+const clock = new Intl.DateTimeFormat("ko-KR",{...timeOpts,year:"numeric",month:"long",day:"numeric"});
+const weekday = new Intl.DateTimeFormat("ko-KR",{...timeOpts,weekday:"long"});
+const moment = new Intl.DateTimeFormat("ko-KR",{...timeOpts,hour:"numeric",minute:"2-digit",hour12:true});
+const number = new Intl.NumberFormat("ko-KR",{notation:"compact",maximumFractionDigits:1});
+function tick() {
+  const now = new Date();
+  $("#now").dateTime = now.toISOString();
+  $("#now").textContent = clock.format(now)+" "+weekday.format(now)+" "+moment.format(now);
+}
+tick();
+setInterval(tick,10000);
+
+function preferences() {
+  const light = prefs.theme === "light" || (prefs.theme === "system" && system.matches);
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  const size = ["90","100","115","130"].includes(prefs.size) ? Number(prefs.size) : 100;
+  document.documentElement.style.fontSize = size+"%";
+  document.documentElement.toggleAttribute("data-large",size>=115);
+  $(".logo img").src = light ? "./assets/logo-light.png" : "./assets/logo.png";
+  $("meta[name=theme-color]").content = light ? "#fff9f5" : "#130d10";
+  for (const input of document.querySelectorAll("#settings input")) input.checked = prefs[input.name] === input.value;
+}
+if (system.addEventListener) system.addEventListener("change",preferences);
+else system.addListener(preferences);
+preferences();
+$("#brands").innerHTML = Object.entries(names).map(([id,label]) => '<button type="button" data-brand="'+id+'">'+label+'</button>').join("");
+$("#region").value = filter.region;
+$("#query").value = filter.query;
+if (filter.query) setSearch(true);
+
+const domainLabels = {official:"공식",media:"미디어·기타"};
+function options(el, choices, state) {
+  el.replaceChildren(...choices.map(([value,label]) => new Option(label,value)));
+  el.value = choices.some(([value]) => value === filter[state]) ? filter[state] : choices[0][0];
+}
+function epoch(item) { return Date.parse(item.publishedAt || item.firstSeenAt) || 0; }
+function newest(a,b) { return Number(Boolean(b.publishedAt))-Number(Boolean(a.publishedAt)) || epoch(b)-epoch(a); }
+function topics(item) {
+  const raw = (item.titleOriginal+" "+(item.titleKo||"")).toUpperCase();
+  const matches = raw.match(/\b(?:EICMA\s*20\d{2}|MOTOGP|[A-Z]{1,6}(?:[ -]\d{2,4}|\d{2,4})[A-Z0-9-]{0,6})\b/g) || [];
+  return [...new Set(matches.map(t=>item.brand+" "+t.replace(/\s+/g,"").replace(/-/g,"")))];
+}
+function indexCoverage(rows) {
+  const indexed = new Map();
+  for (const item of rows) {
+    if (!item.publishedAt || Date.now()-epoch(item)>30*86400000) continue;
+    for (const topic of topics(item)) {
+      if (!indexed.has(topic)) indexed.set(topic,new Set());
+      indexed.get(topic).add(item.sourceType==="official" ? item.brand+"-official" : item.sourceId);
+    }
+  }
+  return indexed;
+}
+function notable(item) {
+  const age = Math.max(0,(Date.now()-epoch(item))/86400000);
+  const editorial = (item.tags || []).reduce((score,tag)=>score+({신차:3,리콜:3,기술:2,레이싱:1.5,행사:1}[tag]||0),0);
+  const attention = Math.max(0,...topics(item).map(topic=>(coverage.get(topic)?.size||0)-1));
+  return (item.sourceType==="official" ? 3 : 0) + Math.min(4,editorial) +
+    Math.min(5,attention*2) + (item.publishedAt ? 15/(1+age/8) : 0);
+}
+function filtered() {
+  const tokens = filter.query.toLocaleLowerCase("ko").trim().split(/\s+/).filter(Boolean);
+  const source = $("#source").value || "all";
+  return items.filter(item =>
+    (filter.brand === "all" || item.brand === filter.brand) &&
+    (filter.region === "all" || item.region === filter.region) &&
+    (source === "all" || item.sourceType === source) &&
+    (page !== "saved" || bookmarks.has(item.id)) &&
+    (!tokens.length || tokens.every(t => [item.titleKo,item.titleOriginal,item.summaryKo,item.brand,names[item.brand],item.source,...(item.tags || [])].join(" ").toLocaleLowerCase("ko").includes(t)))
+  );
+}
+function setFilters() {
+  for (const el of document.querySelectorAll("[data-brand]")) el.setAttribute("aria-pressed",el.dataset.brand === filter.brand);
+  options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],["media",domainLabels.media]],"source");
+  const scope = filtered().filter(item => item.type === "video");
+  const choices = [["new","최신순"]];
+  if (page !== "videos") choices.push(["notable","주목도순"]);
+  if (page === "videos") {
+    choices.push(["popular","인기순"]);
+    if (scope.some(item => Number.isFinite(item.views))) choices.push(["views","조회수순"]);
+    if (scope.some(item => Number.isFinite(item.likes))) choices.push(["likes","좋아요순"]);
+  }
+  options($("#sort"),choices,"sort");
+}
+function timestamp(item) {
+  const raw = item.publishedAt || item.firstSeenAt;
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '<time class="date" datetime="'+raw+'">'+clock.format(new Date(raw+"T00:00:00+09:00"))+'</time>';
+  const date = new Date(raw);
+  if (!Number.isFinite(date.getTime())) return "";
+  const minutes = Math.max(0,Math.floor((Date.now()-date.getTime())/60000));
+  const exact = clock.format(date)+" "+moment.format(date)+" KST";
+  const relative = minutes < 1 ? "방금 전" : minutes < 60 ? minutes+"분 전" : minutes < 1440 ? Math.floor(minutes/60)+"시간 전" : minutes < 10080 ? Math.floor(minutes/1440)+"일 전" : clock.format(date);
+  return '<time class="date" datetime="'+escapeHtml(raw)+'" title="'+exact+'">'+(item.publishedAt ? "" : "최초 확인 · ")+relative+'</time>';
+}
+function meta(item) {
+  return '<p class="meta"><strong class="brand-name">'+escapeHtml(names[item.brand] || item.brand)+'</strong><span>'+escapeHtml(item.source)+'</span><span>'+(item.region === "kr" ? "국내" : "글로벌")+'</span></p>';
+}
+function save(item) {
+  return '<button class="save" type="button" aria-label="저장" aria-pressed="'+bookmarks.has(item.id)+'" data-save="'+escapeHtml(item.id)+'">'+icon("bookmark")+'</button>';
+}
+function image(item, priority=false) {
+  const src = secureUrl(item.image);
+  return src ? '<img src="'+src+'" alt="" '+(priority ? 'fetchpriority="high"' : 'loading="lazy"')+' decoding="async">' : "";
+}
+function summary(item) {
+  const pending = ["pending","failed"].includes(item.translationStatus);
+  const status = pending ? '<p class="summary notice">'+(item.translationStatus === "failed" ? "한국어 번역 실패 · 자동 재시도 예정" : "한국어 번역 대기 중")+'</p>' : "";
+  return (item.summaryKo ? '<p class="summary">'+escapeHtml(item.summaryKo)+'</p>' : "") + status;
+}
+function title(item) { return escapeHtml(item.titleKo || item.titleOriginal); }
+function dot(item) { return read.has(item.id) ? "" : '<span class="dot" aria-label="읽지 않음"></span>'; }
+function link(item) { return 'href="'+secureUrl(item.url)+'" data-open="'+escapeHtml(item.id)+'"'; }
+function row(item) {
+  return '<article class="article-row'+(read.has(item.id) ? " read" : "")+'"><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
+}
+function featured(item) {
+  return '<article class="hero'+(read.has(item.id) ? " read" : "")+'"><a '+link(item)+'>'+image(item,true)+'<span class="scrim"></span><div class="hero-copy">'+meta(item)+'<h2>'+dot(item)+title(item)+'</h2>'+summary(item)+timestamp(item)+'</div></a><span class="flag">주요 소식</span>'+save(item)+'</article>';
+}
+function duration(value) {
+  if (!Number.isFinite(value) || value <= 0) return "";
+  const minutes = Math.floor(value/60);
+  const text = (minutes>=60 ? Math.floor(minutes/60)+":"+String(minutes%60).padStart(2,"0") : minutes)+":"+String(value%60).padStart(2,"0");
+  return '<time datetime="PT'+value+'S">'+text+'</time>';
+}
+function video(item) {
+  const views = Number.isFinite(item.views) ? '<span>'+icon("play")+'<span title="조회수 '+item.views.toLocaleString("ko-KR")+'">조회 '+number.format(item.views)+'</span></span>' : "";
+  const likes = Number.isFinite(item.likes) ? '<span>'+icon("like")+'<span title="좋아요 '+item.likes.toLocaleString("ko-KR")+'">'+number.format(item.likes)+'</span></span>' : "";
+  return '<article class="video-card'+(read.has(item.id) ? " read" : "")+'"><a class="video-poster'+(item.vertical ? " vertical" : "")+'" '+link(item)+' aria-label="'+title(item)+'">'+image(item)+'<span class="play">'+icon("play")+'</span>'+duration(item.duration)+'</a><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+summary(item)+(views||likes ? '<p class="meta stats">'+views+likes+'</p>' : "")+timestamp(item)+'</div></article>';
+}
+function section(label,symbol,entries,extra="",more="") {
+  if (!entries.length) return "";
+  const videos = extra==="film";
+  return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : entries.map(row).join(""))+'</section>';
+}
+function home(list) {
+  const taken = new Set();
+  const photos = new Set();
+  function take(candidates,count) {
+    const selected = [];
+    for (const item of candidates) {
+      if (selected.length>=count) break;
+      if (taken.has(item.id) || (item.image && photos.has(item.image))) continue;
+      selected.push(item);
+      taken.add(item.id);
+      if (item.image) photos.add(item.image);
+    }
+    return selected;
+  }
+  const articles = list.filter(i => i.type==="article");
+  const official = articles.filter(i => i.sourceType==="official");
+  const scored = [...(official.length ? official : articles)].sort((a,b)=>notable(b)-notable(a));
+  const lead = take([...scored.filter(i=>i.image),...scored.filter(i=>!i.image)],1)[0];
+  const top = splitHome.matches ? take(scored,Math.min(4,Math.max(0,scored.length-3))) : [];
+  const local = take(articles.filter(i=>i.region==="kr" && i.sourceType==="official"),3);
+  const recent = take(official,5);
+  const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>(b.sourceType==="official")-(a.sourceType==="official")),6);
+  const media = take(articles.filter(i=>i.sourceType==="media"),4);
+  return (lead ? '<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",top,"trending")+'</div>' : "")+
+    '<div class="middle">'+section("공식 홈페이지 최신 글","article",recent,"","articles")+section("최신 영상","video",videos,"film","videos")+'</div>'+
+    '<div class="lower">'+section("국내 라이더 소식","globe",local)+section("미디어·기타 소식","article",media)+'</div>';
+}
+function render() {
+  setFilters();
+  if (!loaded) {
+    $("#content").innerHTML = '<p class="empty">'+(problem ? "데이터를 불러오지 못했습니다. 새로고침으로 다시 시도하세요." : "공식 소식을 불러오는 중입니다.")+'</p>';
+    return;
+  }
+  const sort = $("#sort").value;
+  const list = filtered().filter(i => (page !== "articles" || i.type === "article") && (page !== "videos" || i.type === "video"));
+  const metric = {notable,popular:notable,views:i=>i.views??-1,likes:i=>i.likes??-1}[sort];
+  list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
+  const shown = list.slice(0,limit);
+  const empty = page === "saved" && !bookmarks.size ? "저장한 소식이 없습니다." : "조건에 맞는 소식이 없습니다.";
+  if (!shown.length) $("#content").innerHTML = '<p class="empty">'+empty+'</p>';
+  else if (page === "home") $("#content").innerHTML = home(list);
+  else {
+    const type = page==="videos" ? "video-grid video-gallery" : page==="articles" ? "feed-list" : "feed-list mixed";
+    $("#content").innerHTML = '<h1 class="feed-title">'+pages[page]+'</h1><div class="'+type+'">'+shown.map(i=>i.type==="video"?video(i):row(i)).join("")+'</div>'+
+      (shown.length<list.length ? '<button type="button" class="load-more" data-action="more">더보기</button>' : "");
+  }
+  $("#status").textContent = list.length+"건의 소식";
+}
+function route() {
+  const value = location.hash.slice(1);
+  const next = Object.hasOwn(pages,value) ? value : "home";
+  if (next===page) return;
+  page=next;
+  limit=20;
+  document.querySelectorAll("[data-page]").forEach(node => {
+    if (node.dataset.page===page) node.setAttribute("aria-current","page");
+    else node.removeAttribute("aria-current");
+  });
+  render();
+  window.scrollTo(0,0);
+}
+function setSearch(open) {
+  $("#search-panel").hidden=!open;
+  $("[data-action=search]").setAttribute("aria-expanded",open);
+}
+document.addEventListener("error",event=>{
+  if (!(event.target instanceof HTMLImageElement) || event.target.closest(".logo")) return;
+  event.target.closest(".article-link")?.classList.remove("with-image");
+  event.target.hidden=true;
+},true);
+function apply() {
+  limit=20;
+  writeLocal("filters",filter);
+  render();
+}
+async function refresh(manual=false) {
+  if (loading) return;
+  loading=true;
+  $("[data-action=refresh]").disabled=true;
+  try {
+    const response = await fetch("./data/feed.json",{cache:"no-store"});
+    if (!response.ok) throw new Error("feed");
+    const data = await response.json();
+    const expiry = Date.now()-29*86400000;
+    items=data.items.filter(i=>i.id&&secureUrl(i.url)&&["article","video"].includes(i.type)
+      && !(i.apiDerived && Date.parse(i.apiCheckedAt)<expiry));
+    coverage=indexCoverage(items);
+    byId=new Map(items.map(i=>[String(i.id),i]));
+    $("#health").innerHTML=(data.sources||[]).map(s=>'<li>'+escapeHtml(s.name)+" · "+escapeHtml(({ok:"수집 확인",empty:"게시물 확인 필요",error:"수집 실패",pending:"검증 대기",key_required:"YouTube API 키 필요"})[s.status] || "확인 대기")+(Number.isInteger(s.count) ? " ("+s.count+"건)" : "")+'</li>').join("");
+    const stamp=$("#updated");
+    const update = new Date(data.updatedAt || NaN);
+    if (Number.isFinite(update.valueOf())) {
+      stamp.dateTime=update.toISOString();
+      stamp.textContent=moment.format(update)+" 갱신";
+      stamp.title=clock.format(update)+" "+moment.format(update)+" KST";
+    } else stamp.textContent="갱신 기록 없음";
+    loaded=true;
+    problem=false;
+    render();
+    if (manual) $("#status").textContent="공개 데이터를 다시 불러왔습니다.";
+  } catch {
+    problem=true;
+    if (!loaded) render();
+    $("#status").textContent="공개 데이터를 불러오지 못했습니다.";
+  } finally {
+    loading=false;
+    $("[data-action=refresh]").disabled=false;
+  }
+}
+document.addEventListener("click",event => {
+  if (event.target.closest(".skip")) {
+    event.preventDefault();
+    $("#feed").focus();
+    return;
+  }
+  const button=event.target.closest("button");
+  const anchor=event.target.closest("a[data-open]");
+  if (anchor && byId.has(anchor.dataset.open)) {
+    const id=anchor.dataset.open;
+    read.add(id);
+    writeLocal("read",[...read]);
+    document.querySelectorAll("[data-open]").forEach(node=>{
+      if(node.dataset.open!==id) return;
+      node.closest("article")?.classList.add("read");
+      node.querySelector(".dot")?.remove();
+    });
+  }
+  if (!button) return;
+  if (button.dataset.save && byId.has(button.dataset.save)) {
+    const id=button.dataset.save;
+    if (bookmarks.has(id)) bookmarks.delete(id); else bookmarks.add(id);
+    writeLocal("bookmarks",[...bookmarks]);
+    if (page==="saved"&&!bookmarks.has(id)) render();
+    else document.querySelectorAll("[data-save]").forEach(node=>{if(node.dataset.save===id) node.setAttribute("aria-pressed",bookmarks.has(id));});
+    $("#status").textContent=bookmarks.has(id)?"저장했습니다.":"저장을 해제했습니다.";
+  }
+  if (button.dataset.brand) { filter.brand=button.dataset.brand; apply(); }
+  switch(button.dataset.action) {
+    case "search": setSearch($("#search-panel").hidden); if(!$("#search-panel").hidden) $("#query").focus(); break;
+    case "search-close": setSearch(false); $("[data-action=search]").focus(); break;
+    case "settings": $("#settings").showModal(); break;
+    case "refresh": refresh(true); break;
+    case "more": limit+=20; render(); break;
+  }
+});
+for (const id of ["region","source","sort"]) $("#"+id).addEventListener("change",event=>{filter[id]=event.target.value;apply();});
+$("#query").addEventListener("input",event=>{filter.query=event.target.value;apply();});
+$("#settings").addEventListener("change",event=>{
+  if(!["theme","size"].includes(event.target.name)) return;
+  prefs[event.target.name]=event.target.value;
+  writeLocal("preferences",prefs);
+  preferences();
+});
+window.addEventListener("hashchange",route);
+if (splitHome.addEventListener) splitHome.addEventListener("change",()=>{ if(page==="home") render(); });
+else splitHome.addListener(()=>{ if(page==="home") render(); });
+route();
+refresh();

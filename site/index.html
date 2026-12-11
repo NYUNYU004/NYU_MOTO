@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="글로벌 모터사이클 공식 소식과 영상을 한국어로 확인하세요.">
+  <meta name="theme-color" content="#130d10">
+  <link rel="icon" href="./assets/icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+  <title>NYU MOTO — 글로벌 모터사이클 공식 소식</title>
+</head>
+<body>
+  <a class="skip" href="#feed">콘텐츠 바로가기</a>
+  <header class="masthead">
+    <div class="frame mast">
+      <a href="#home" class="logo" aria-label="NYU MOTO 홈"><img width="488" height="66" src="./assets/logo.png" alt="NYUMOTO — THE WORLD ON TWO WHEELS"></a>
+      <nav class="desktop-nav" aria-label="주 메뉴">
+        <a href="#home" data-page="home">전체</a><a href="#latest" data-page="latest">최신</a><a href="#articles" data-page="articles">글</a><a href="#videos" data-page="videos">영상</a>
+      </nav>
+      <div class="utilities">
+        <button type="button" data-action="search" aria-controls="search-panel" aria-expanded="false"><i data-icon="search"></i><span>검색</span></button>
+        <a href="#saved" data-page="saved" class="desktop-save"><i data-icon="bookmark"></i><span>저장</span></a>
+        <button type="button" data-action="settings" aria-label="설정"><i data-icon="settings"></i><span>설정</span></button>
+        <div class="clock"><time id="now"></time><time id="updated">갱신 정보 확인 중</time></div>
+        <button type="button" data-action="refresh" aria-label="새로고침"><i data-icon="refresh"></i></button>
+      </div>
+    </div>
+    <div class="frame search-panel" id="search-panel" hidden>
+      <label for="query">검색</label><input type="search" id="query" placeholder="제목, 브랜드, 모델명, 출처"><button type="button" data-action="search-close">닫기</button>
+    </div>
+    <div class="frame filters">
+      <div id="brands" class="brands" aria-label="브랜드"></div>
+      <div class="selects">
+        <label><span class="sr">지역</span><select id="region"><option value="all">국내외</option><option value="global">글로벌</option><option value="kr">국내</option></select></label>
+        <label><span class="sr">출처</span><select id="source"></select></label>
+        <label><span class="sr">정렬</span><select id="sort"></select></label>
+      </div>
+    </div>
+  </header>
+  <main id="feed" class="frame" tabindex="-1"><div id="content"><p class="empty">공식 소식을 불러오는 중입니다.</p></div></main>
+  <p class="sr" id="status" role="status"></p>
+  <nav class="bottom-nav" aria-label="주 메뉴">
+    <a href="#home" data-page="home"><i data-icon="home"></i>홈</a>
+    <a href="#latest" data-page="latest"><i data-icon="clock"></i>최신</a>
+    <a href="#articles" data-page="articles"><i data-icon="article"></i>글</a>
+    <a href="#videos" data-page="videos"><i data-icon="video"></i>영상</a>
+    <a href="#saved" data-page="saved"><i data-icon="bookmark"></i>저장</a>
+  </nav>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-head"><h2 id="settings-title">설정</h2><form method="dialog"><button type="submit" aria-label="설정 닫기">닫기</button></form></div>
+    <fieldset><legend>화면 테마</legend><label><input type="radio" name="theme" value="dark">다크</label><label><input type="radio" name="theme" value="light">라이트</label><label><input type="radio" name="theme" value="system">시스템</label></fieldset>
+    <fieldset><legend>글자 크기</legend><label><input type="radio" name="size" value="90">작게</label><label><input type="radio" name="size" value="100">기본</label><label><input type="radio" name="size" value="115">크게</label><label><input type="radio" name="size" value="130">아주 크게</label></fieldset>
+    <details><summary>출처별 수집 상태</summary><ul id="health"></ul></details>
+    <details><summary>개인정보 및 외부 서비스</summary><p>저장, 읽음, 화면 설정은 이 브라우저에 저장됩니다. 외부 미디어와 링크에는 각 제공자의 정책이 적용됩니다.</p><p><a href="https://www.youtube.com/t/terms">YouTube 서비스 약관</a> · <a href="https://www.google.com/policies/privacy/">Google 개인정보처리방침</a></p></details>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,6 @@
+beautifulsoup4>=4.13,<5
+requests>=2.32,<3
+dateparser>=1.2,<2
+langid==1.1.6
+ctranslate2>=4.6,<5
+sentencepiece>=0.2,<0.3

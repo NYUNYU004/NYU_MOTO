@@ -1,0 +1,90 @@
+name: NYU MOTO 수집 및 Pages 배포
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+  workflow_dispatch:
+  schedule:
+    - cron: '7,17,37,47 * * * *'
+    - cron: '27,57 * * * *'
+
+concurrency:
+  group: nyu-moto-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    if: github.repository == 'NYUNYU004/NYU_MOTO' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        if: github.event_name != 'push'
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/cache@v4
+        if: github.event_name != 'push'
+        with:
+          path: .model-cache
+          key: nyu-argos-v2-${{ runner.os }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/data/feed.json
+          key: nyu-feed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nyu-feed-
+      - name: 이전에 게시한 피드 불러오기
+        run: |
+          if curl --fail --silent --location --max-time 15 https://nyunyu004.github.io/NYU_MOTO/data/feed.json -o "$RUNNER_TEMP/published.json"; then
+            python scripts/restore.py "$RUNNER_TEMP/published.json"
+          fi
+          sha256sum site/data/feed.json > "$RUNNER_TEMP/feed.sha"
+      - name: 공식 출처 수집 및 한국어 번역
+        if: github.event_name != 'push'
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          SCHEDULE_TRIGGER: ${{ github.event.schedule }}
+        run: |
+          python -m pip install -r requirements.txt
+          if [[ "$SCHEDULE_TRIGGER" == '27,57 * * * *' || "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
+            python scripts/collect.py --full --stats
+          else
+            python scripts/collect.py
+          fi
+      - name: 게시 대상 검사
+        id: changed
+        run: |
+          python scripts/validate.py
+          if [[ "$GITHUB_EVENT_NAME" == 'push' || "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]] || ! sha256sum --check --status "$RUNNER_TEMP/feed.sha"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/configure-pages@v5
+        if: steps.changed.outputs.publish == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.changed.outputs.publish == 'true'
+        with:
+          path: site
+      - name: GitHub Pages에 게시
+        id: deploy
+        if: steps.changed.outputs.publish == 'true'
+        uses: actions/deploy-pages@v4
+      - name: 성공한 데이터 스냅샷 캐시
+        uses: actions/cache/save@v4
+        if: steps.deploy.outcome == 'success' && github.event_name != 'push'
+        with:
+          path: site/data/feed.json
+          key: nyu-feed-${{ github.run_id }}-${{ github.run_attempt }}
