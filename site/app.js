@@ -1,9 +1,13 @@
 "use strict";
 const $ = (selector) => document.querySelector(selector);
 const names = {all:"전체",KTM:"KTM",DUCATI:"DUCATI",BMW:"BMW Motorrad",HONDA:"HONDA",YAMAHA:"YAMAHA"};
+// Brand identification only. Artwork sources: Wikimedia Commons, manufacturer marks.
 const brandLogos = {
-  KTM:"brand-ktm.png",DUCATI:"brand-ducati.svg",BMW:"brand-bmw-dark.svg",
-  HONDA:"brand-honda.png",YAMAHA:"brand-yamaha.png"
+  KTM:"https://upload.wikimedia.org/wikipedia/commons/a/a9/KTM-Logo.svg",
+  DUCATI:"https://upload.wikimedia.org/wikipedia/commons/3/36/Ducati_red_logo.svg",
+  BMW:"https://upload.wikimedia.org/wikipedia/commons/0/0f/BMW_Roundel.svg",
+  HONDA:"https://upload.wikimedia.org/wikipedia/commons/7/7b/Honda_Logo.svg",
+  YAMAHA:"https://upload.wikimedia.org/wikipedia/commons/1/1b/Yamaha_Motor_2025.svg"
 };
 const pages = {home:"홈",latest:"최신",articles:"글",videos:"영상",saved:"저장"};
 const icons = {
@@ -77,15 +81,13 @@ for (const [id,label] of Object.entries(names)) {
     const logo = document.createElement("img");
     logo.alt = "";
     logo.className = "brand-logo";
-    logo.src = "./assets/"+asset;
-    if (id==="BMW") {
-      logo.classList.add("brand-logo-dark");
-      const light = logo.cloneNode();
-      light.src = "./assets/brand-bmw-light.svg";
-      light.classList.replace("brand-logo-dark","brand-logo-light");
-      button.append(light);
-    }
+    logo.decoding = "async";
+    logo.referrerPolicy = "no-referrer";
+    logo.hidden = true;
+    logo.addEventListener("load", () => { logo.hidden = false; button.classList.add("brand-logo-ready"); });
+    logo.addEventListener("error", () => { logo.hidden = true; button.classList.remove("brand-logo-ready"); });
     button.append(logo);
+    logo.src = asset;
   }
   const name = document.createElement("span");
   name.className = "brand-label";

@@ -24,3 +24,14 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 .brands button[data-brand=KTM] .brand-logo,.brands button[data-brand=HONDA] .brand-logo{height:29px}
 .brands button[data-brand=YAMAHA] .brand-logo{height:29px;border-radius:4px;padding:2px 4px;background:#1b1418}
 .brands .brand-with-logo[aria-pressed=true]{background:var(--raised);border-color:var(--accent);color:var(--ink)}
+
+/* Brand identification: readable labels and resilient logos in both themes. */
+.brands button{flex:none}
+.brands .brand-with-logo{gap:6px}
+.brands .brand-with-logo .brand-label{display:inline}
+.brands .brand-logo{display:block;width:auto;height:21px;max-width:72px;padding:2px;background:#fff;border-radius:3px;box-sizing:content-box;object-fit:contain}
+.brands .brand-logo[hidden]{display:none}
+.brands button[data-brand=KTM] .brand-logo,.brands button[data-brand=YAMAHA] .brand-logo{height:15px;max-width:80px;padding:2px;background:#fff}
+.brands button[data-brand=HONDA] .brand-logo{height:22px;padding:2px}
+.brands button[data-brand=KTM].brand-logo-ready .brand-label,.brands button[data-brand=YAMAHA].brand-logo-ready .brand-label{display:none}
+@media(max-width:680px){.brands .brand-with-logo{gap:5px}.brands .brand-logo{height:19px;max-width:65px}.brands button[data-brand=KTM] .brand-logo,.brands button[data-brand=YAMAHA] .brand-logo{height:13px;max-width:68px}}
