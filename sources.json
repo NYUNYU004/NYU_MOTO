@@ -381,5 +381,16 @@
     "newsSearch": true,
     "url": "https://news.google.com/rss/search?q=(%22BMW%20Motorrad%22%20OR%20%22BMW%20%EB%AA%A8%ED%86%A0%EB%9D%BC%EB%93%9C%22)%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
     "limit": 15
+  },
+  {
+    "id": "hewc-news",
+    "name": "HEWC 공식 뉴스",
+    "region": "global",
+    "language": "en",
+    "sport": "enduro",
+    "event": "hewc",
+    "url": "https://fim-hardenduro.com/",
+    "match": "/news/[^/?#]+/?$",
+    "limit": 8
   }
 ]

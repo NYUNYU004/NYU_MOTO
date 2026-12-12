@@ -35,6 +35,61 @@ def get_table(url, kind):
             return rows
     raise ValueError("Official standings table not found")
 
+
+HEWC_URL = "https://fim-hardenduro.com/standings"
+def hewc_standings():
+    response=requests.get(HEWC_URL,timeout=(5,15),headers={"User-Agent":"NYUMOTOFeed/1.0"})
+    response.raise_for_status()
+    soup=BeautifulSoup(response.text,"html.parser")
+    heading=soup.find("h1")
+    context=" ".join(x.get_text(" ",strip=True) for x in soup.select("h1,h2")[:5])
+    season=re.search(r"\b(20\d{2})\s+Championship\b",soup.get_text(" ",strip=True),re.I)
+    if not season:
+        raise ValueError("HEWC season not explicit")
+    for table in soup.select("table"):
+        header=table.find("tr")
+        fields=[x.get_text(" ",strip=True).lower() for x in header.select("th")] if header else []
+        if not all(x in fields for x in ("pos","rider","total")):
+            continue
+        rows=[]
+        for tr in table.select("tr"):
+            cells=[x.get_text(" ",strip=True) for x in tr.select("td")]
+            if len(cells)<5 or not cells[0].isdigit() or not cells[4].isdigit():
+                continue
+            rows.append({"rank":int(cells[0]),"rider":cells[2],"points":int(cells[4]),"bike":""})
+        if len(rows)>=5 and rows[0]["rank"]==1 and all(r["rank"]==i for i,r in enumerate(rows,1)):
+            break
+    else:
+        raise ValueError("HEWC standings table not found")
+    # A race result is evidence of the bike at that race, not a season-long assignment.
+    try:
+        result_url="https://fim-hardenduro.com/results?list=abestone-main"
+        result=requests.get(result_url,timeout=(5,15),headers={"User-Agent":"NYUMOTOFeed/1.0"})
+        result.raise_for_status()
+        rs=BeautifulSoup(result.text,"html.parser")
+        bikes={}
+        for table in rs.select("table"):
+            th=table.find("tr")
+            cols=[x.get_text(" ",strip=True).lower() for x in th.select("th")] if th else []
+            if "rider" not in cols or "bike" not in cols:
+                continue
+            ri,bi=cols.index("rider"),cols.index("bike")
+            for tr in table.select("tr"):
+                cells=[x.get_text(" ",strip=True) for x in tr.select("td")]
+                if len(cells)>max(ri,bi) and cells[bi] and cells[ri]:
+                    key=re.sub(r"[\W_]+","",cells[ri].casefold())
+                    bikes.setdefault(key,set()).add(cells[bi])
+        for row in rows:
+            key=re.sub(r"[\W_]+","",row["rider"].casefold())
+            values=bikes.get(key,set())
+            if len(values)==1:
+                row["bike"]=next(iter(values))
+    except (requests.RequestException,ValueError):
+        pass
+    return {"source":HEWC_URL,"season":int(season.group(1)),"final":"final standings" in context.lower(),
+            "updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
+
+
 def main():
     data=json.loads(OUT.read_text()) if OUT.exists() else {}
     year=datetime.now(timezone.utc).year
@@ -46,6 +101,15 @@ def main():
             print("MotoGP standings",kind,len(rows),flush=True)
         except Exception as e:
             print("MotoGP standings unavailable",kind,type(e).__name__,flush=True)
+    try:
+        hewc=hewc_standings()
+        previous=data.get("hewc",{})
+        if previous.get("season")==hewc["season"] and previous.get("final") and not hewc["final"]:
+            raise ValueError("Refusing older non-final standings")
+        data["hewc"]=hewc
+        print("HEWC standings",len(hewc["rows"]),flush=True)
+    except Exception as e:
+        print("HEWC standings unavailable",type(e).__name__,str(e)[:120],flush=True)
     OUT.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
 
 if __name__=="__main__":

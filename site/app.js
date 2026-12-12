@@ -276,23 +276,26 @@ function section(label,symbol,entries,extra="",more="") {
   return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+viewControls(videos?"videos":"articles")+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : '<div class="article-section-list">'+entries.map(row).join("")+'</div>')+'</section>';
 }
 let rankings={};
+function rankTable(rows,riders) {
+  return '<div class="rank-scroll"><table class="rank-table"><thead><tr><th>순위</th>'+(riders?"<th>선수</th>":"")+'<th>바이크</th><th>포인트</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+escapeHtml(r.rank)+'</td>'+(riders?'<td>'+escapeHtml(r.rider)+'</td>':"")+'<td>'+escapeHtml(r.bike||"—")+'</td><td>'+escapeHtml(r.points??"—")+'</td></tr>').join("")+'</tbody></table></div>';
+}
 function raceRankings() {
   const gp=filter.brand==="motogp";
-  const official=gp?"https://stats.motogp.com/en/world-standing":"https://www.fim-moto.com/en/sports/view/fim-hard-enduro-world-championship-4720";
-  const blocks=gp?["riders","constructors"].map(kind=>{
-    const data=rankings[kind];
-    if(!data?.rows?.length)return "";
-    const riders=kind==="riders";
-    return '<h3>'+ (riders?"선수 · 바이크 순위":"제조사 순위")+'</h3><p class="rank-note">'+escapeHtml(data.season)+' 시즌 · 공식 집계 · '+escapeHtml(new Date(data.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p><div class="rank-scroll"><table class="rank-table"><thead><tr><th>순위</th>'+(riders?"<th>선수</th>":"")+'<th>바이크</th><th>포인트</th></tr></thead><tbody>'+data.rows.map(r=>'<tr><td>'+escapeHtml(r.rank)+'</td>'+(riders?'<td>'+escapeHtml(r.rider)+'</td>':"")+'<td>'+escapeHtml(r.bike)+'</td><td>'+escapeHtml(r.points||"—")+'</td></tr>').join("")+'</tbody></table></div>';
-  }).join(""):"";
-  return '<section class="section"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹</h2></div>'+(blocks||'<p class="rank-note">공식 순위 데이터 확인 중 · 실시간 순위 미연동</p>')+'<div class="rank-links"><a href="'+official+'">공식 순위 확인 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':"")+'</div></section>';
+  const official=gp?"https://stats.motogp.com/en/world-standing":"https://fim-hardenduro.com/standings";
+  const data=rankings[gp?"riders":"hewc"];
+  const rows=data?.rows||[];
+  const makers=gp?rankings.constructors:null;
+  const detail=(label,body)=>'<details class="rank-expand"><summary>'+label+'</summary>'+body+'</details>';
+  const blocks=rows.length?'<p class="rank-note">'+escapeHtml(data.season)+' 시즌 · '+(data.final?"최종 순위":"공식 집계")+' · '+escapeHtml(new Date(data.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p>'+rankTable(rows.slice(0,5),true)+(rows.length>5?detail("전체 수집 순위 보기 · "+rows.length+"명",rankTable(rows,true)):""):'<p class="rank-note">공식 순위 수집 확인 필요</p>';
+  return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹 TOP 5</h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 공식 경기 결과에서 확인된 제조사만 표시</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>실시간 순위 아님</span></div></section>';
 }
 function home(list) {
   if (["enduro","motogp","racing"].includes(filter.brand)) {
     const videos=list.filter(i=>i.type==="video").sort(newest);
-    const recent=videos.slice(0,12), seen=new Set(recent.map(i=>i.id));
-    const popular=videos.filter(i=>!seen.has(i.id)).sort((a,b)=>notable(b)-notable(a)|| (b.views||0)-(a.views||0)).slice(0,9);
-    return (filter.brand==="racing"?"":raceRankings())+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+section("대회 최신 소식","article",list.filter(i=>i.type==="article").sort(newest).slice(0,10),"","articles");
+    const recent=videos.slice(0,6), seen=new Set(recent.map(i=>i.id));
+    const popular=videos.filter(i=>!seen.has(i.id)).sort((a,b)=>notable(b)-notable(a)|| (b.views||0)-(a.views||0)).slice(0,3);
+    const news=list.filter(i=>i.type==="article").sort(newest);
+    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 최신 소식","article",news.slice(0,5),"","articles")+section("주목할 대회 소식","bolt",news.slice(5).sort((a,b)=>notable(b)-notable(a)).slice(0,5),"","articles")+'</div><div class="race-video-column">'+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+'</div></div>';
   }
   const taken = new Set();
   function take(candidates,count) {
