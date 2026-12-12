@@ -317,14 +317,10 @@ function home(list) {
   const byPopularity=(a,b)=>notable(b)-notable(a)||(b.views||0)-(a.views||0)||newest(a,b);
   function extend(initial,candidates,extra=6){return initial.concat(take(candidates,extra));}
   if(["enduro","motogp","racing"].includes(filter.brand)){
-    const recent=take(byVideo,counts.recentVideo);
-    const popular=take([...videos].sort(byPopularity),counts.popularVideo);
-    const latest=take(byNews,counts.recentNews);
-    const notableNews=take([...articles].sort(byImportance),counts.popularNews);
-    // Reserve every section's visible items before assigning additional ones.
-    const recentPool=extend(recent,byVideo,6),popularPool=extend(popular,[...videos].sort(byPopularity),6);
-    const latestPool=extend(latest,byNews,6),notablePool=extend(notableNews,[...articles].sort(byImportance),6);
-    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 최신 소식","article",latestPool,"","articles",latest.length)+section("주목할 대회 소식","bolt",notablePool,"","articles",notableNews.length)+'</div><div class="race-video-column">'+section("최신 경기 영상","video",recentPool,"film race-film","videos",recent.length)+section("주목할 경기 영상","bolt",popularPool,"film race-film","videos",popular.length)+'</div></div>';
+    const sort=$("#sort").value;
+    const news=sort==="notable"?[...articles].sort(byImportance):byNews;
+    const clips=sort==="notable"||sort==="popular"?[...videos].sort(byPopularity):byVideo;
+    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
   }
   const official=articles.filter(i=>i.sourceType==="official").sort(newest);
   const scored=[...(official.length?official:articles)].sort(byImportance);
