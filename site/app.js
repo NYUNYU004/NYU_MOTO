@@ -1,16 +1,17 @@
 "use strict";
 const $ = (selector) => document.querySelector(selector);
-const names = {all:"전체",KTM:"KTM",DUCATI:"DUCATI",BMW:"BMW Motorrad",enduro:"HARD ENDURO",motogp:"MotoGP"};
+const names = {all:"전체",KTM:"KTM",DUCATI:"DUCATI",BMW:"BMW Motorrad",enduro:"HEWC",motogp:"MotoGP"};
 // Brand identification only. Artwork sources: Wikimedia Commons, manufacturer marks.
 const brandLogos = {
   KTM:"./assets/brand-ktm-mark.svg",
   DUCATI:"https://upload.wikimedia.org/wikipedia/commons/3/36/Ducati_red_logo.svg",
-  BMW:"https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg"
+  BMW:"https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg",
+  enduro:"./assets/hewc.svg",motogp:"./assets/motogp.svg"
 };
-const pages = {home:"홈",latest:"최신",articles:"글",videos:"영상",saved:"저장"};
+const pages = {home:"홈",articles:"소식",videos:"영상",saved:"저장"};
 const icons = {
   home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>', clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
-  article:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+  article:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zM14 8h3M14 12h3M7 16h10"/>',
   video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>', play:'<path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
   bookmark:'<path d="M6 4h12v16l-6-4-6 4z"/>', search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v3l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-3l-1-2 2-3L7 5z"/>',
@@ -34,13 +35,23 @@ function writeLocal(key, value) {
   try { localStorage.setItem("nyumoto." + key, JSON.stringify(value)); } catch {}
 }
 const filter = {brand:"all",region:"all",source:"all",sort:"new",query:"",...readLocal("filters",{})};
-if (!Object.hasOwn(names,filter.brand)) filter.brand="all";
+if (!Object.hasOwn(names,filter.brand) && !["brands","racing"].includes(filter.brand)) filter.brand="all";
 delete filter.event;
 const prefs = {theme:"dark",size:"100",...readLocal("preferences",{})};
 const bookmarks = new Set(readLocal("bookmarks",[]));
 const read = new Set(readLocal("read",[]));
 const system = matchMedia("(prefers-color-scheme: light)");
 const splitHome = matchMedia("(min-width: 681px)");
+const mobileView = matchMedia("(max-width: 950px)");
+const viewPrefs = readLocal("layouts",{});
+function viewMode(kind) {
+  const mode=viewPrefs[(mobileView.matches?"mobile":"desktop")+"-"+kind];
+  return ["large","grid","compact"].includes(mode)?mode:(kind==="articles"?"compact":mobileView.matches?"large":"grid");
+}
+const viewIcons={large:'<rect x="4" y="4" width="16" height="16" rx="2"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',compact:'<path d="M3 5h18M3 12h18M3 19h18"/>'};
+function viewControls(kind) {
+  return '<div class="view-controls" role="group" aria-label="보기 방식">'+[["large","크게 보기"],["grid","바둑판 보기"],["compact","목록 보기"]].map(([mode,label])=>'<button type="button" data-view="'+mode+'" data-kind="'+kind+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(viewMode(kind)===mode)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'+viewIcons[mode]+'</svg></button>').join("")+'</div>';
+}
 let page, limit = 20, items = [], byId = new Map(), loaded = false, loading = false, problem = false;
 let coverage = new Map();
 const timeOpts = {timeZone:"Asia/Seoul"};
@@ -70,6 +81,7 @@ if (system.addEventListener) system.addEventListener("change",preferences);
 else system.addListener(preferences);
 preferences();
 for (const [id,label] of Object.entries(names)) {
+  if(id==="all") continue;
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.brand = id;
@@ -180,7 +192,7 @@ function filtered() {
   const tokens = filter.query.toLocaleLowerCase("ko").trim().split(/\s+/).filter(Boolean);
   const source = $("#source").value || "all";
   return items.filter(item =>
-    (filter.brand === "all" || item.brand === filter.brand || item.sport === filter.brand) &&
+    (filter.brand === "all" || (filter.brand === "brands" && ["KTM","DUCATI","BMW"].includes(item.brand)) || (filter.brand === "racing" && ["enduro","motogp"].includes(item.sport)) || item.brand === filter.brand || item.sport === filter.brand) &&
     (filter.region === "all" || item.region === filter.region) &&
     (source === "all" || item.sourceType === source) &&
     (page !== "saved" || bookmarks.has(item.id)) &&
@@ -263,7 +275,7 @@ function video(item) {
 function section(label,symbol,entries,extra="",more="") {
   if (!entries.length) return "";
   const videos = extra.startsWith("film");
-  return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : entries.map(row).join(""))+'</section>';
+  return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+viewControls(videos?"videos":"articles")+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : '<div class="article-section-list">'+entries.map(row).join("")+'</div>')+'</section>';
 }
 let rankings={};
 function raceRankings() {
@@ -278,11 +290,11 @@ function raceRankings() {
   return '<section class="section"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹</h2></div>'+(blocks||'<p class="rank-note">공식 순위 데이터 확인 중 · 실시간 순위 미연동</p>')+'<div class="rank-links"><a href="'+official+'">공식 순위 확인 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':"")+'</div></section>';
 }
 function home(list) {
-  if (["enduro","motogp"].includes(filter.brand)) {
+  if (["enduro","motogp","racing"].includes(filter.brand)) {
     const videos=list.filter(i=>i.type==="video").sort(newest);
     const recent=videos.slice(0,12), seen=new Set(recent.map(i=>i.id));
     const popular=videos.filter(i=>!seen.has(i.id)).sort((a,b)=>notable(b)-notable(a)|| (b.views||0)-(a.views||0)).slice(0,9);
-    return raceRankings()+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+section("대회 최신 소식","article",list.filter(i=>i.type==="article").sort(newest).slice(0,10),"","articles");
+    return (filter.brand==="racing"?"":raceRankings())+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+section("대회 최신 소식","article",list.filter(i=>i.type==="article").sort(newest).slice(0,10),"","articles");
   }
   const taken = new Set();
   function take(candidates,count) {
@@ -305,11 +317,13 @@ function home(list) {
   const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>Number(Boolean(b.sport))-Number(Boolean(a.sport))||newest(a,b)),6);
   const media = take(articles.filter(i=>i.sourceType==="media"),4);
   return (lead ? '<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",top,"trending")+'</div>' : "")+
-    '<div class="middle">'+section("공식 홈페이지 최신 글","article",recent,"","articles")+section("최신 영상","video",videos,"film","videos")+'</div>'+
+    '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recent,"","articles")+section("최신 영상","video",videos,"film","videos")+'</div>'+
     '<div class="lower">'+section("국내 라이더 소식","globe",local)+section("미디어·기타 소식","article",media)+'</div>';
 }
 function render() {
   setFilters();
+  $("#content").dataset.videoView=viewMode("videos");
+  $("#content").dataset.articleView=viewMode("articles");
   if (!loaded) {
     $("#content").innerHTML = '<p class="empty">'+(problem ? "데이터를 불러오지 못했습니다. 새로고침으로 다시 시도하세요." : "공식 소식을 불러오는 중입니다.")+'</p>';
     return;
@@ -326,7 +340,7 @@ function render() {
   else if (page === "home") $("#content").innerHTML = home(list);
   else {
     const type = page==="videos" ? "video-grid video-gallery" : page==="articles" ? "feed-list" : "feed-list mixed";
-    $("#content").innerHTML = '<h1 class="feed-title">'+pages[page]+'</h1><div class="'+type+'">'+shown.map(i=>i.type==="video"?video(i):row(i)).join("")+'</div>'+
+    $("#content").innerHTML = '<div class="feed-toolbar"><h1 class="feed-title">'+pages[page]+'</h1>'+ (["videos","articles"].includes(page)?viewControls(page):"")+'</div><div class="'+type+'">'+shown.map(i=>i.type==="video"?video(i):row(i)).join("")+'</div>'+
       (shown.length<list.length ? '<button type="button" class="load-more" data-action="more">더보기</button>' : "");
   }
   $("#status").textContent = list.length+"건의 소식";
@@ -401,6 +415,8 @@ document.addEventListener("click",event => {
     $("#feed").focus();
     return;
   }
+  const homeLink=event.target.closest('[data-page="home"],.logo');
+  if(homeLink){filter.brand="all";apply();}
   const button=event.target.closest("button");
   const anchor=event.target.closest("a[data-open]");
   if (anchor && byId.has(anchor.dataset.open)) {
@@ -414,6 +430,7 @@ document.addEventListener("click",event => {
     });
   }
   if (!button) return;
+  if(button.dataset.view){viewPrefs[(mobileView.matches?"mobile":"desktop")+"-"+button.dataset.kind]=button.dataset.view;writeLocal("layouts",viewPrefs);render();return;}
   if (button.dataset.save && byId.has(button.dataset.save)) {
     const id=button.dataset.save;
     if (bookmarks.has(id)) bookmarks.delete(id); else bookmarks.add(id);
@@ -440,6 +457,7 @@ $("#settings").addEventListener("change",event=>{
   preferences();
 });
 window.addEventListener("hashchange",route);
+mobileView.addEventListener("change",render);
 if (splitHome.addEventListener) splitHome.addEventListener("change",()=>{ if(page==="home") render(); });
 else splitHome.addListener(()=>{ if(page==="home") render(); });
 route();

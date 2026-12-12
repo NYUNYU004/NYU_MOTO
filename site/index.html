@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#130d10">
   <link rel="icon" href="./assets/icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
-  <link rel="stylesheet" href="./style.css?v=motorsport-2">
-  <script src="./app.js?v=motorsport-2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=layout-3">
+  <script src="./app.js?v=layout-3" defer></script>
   <title>NYU MOTO — 글로벌 모터사이클 공식 소식</title>
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="frame mast">
       <a href="#home" class="logo" aria-label="NYU MOTO 홈"><img width="488" height="66" src="./assets/logo.png" alt="NYUMOTO — THE WORLD ON TWO WHEELS"></a>
       <nav class="desktop-nav" aria-label="주 메뉴">
-        <a href="#home" data-page="home">전체</a><a href="#latest" data-page="latest">최신</a><a href="#articles" data-page="articles">글</a><a href="#videos" data-page="videos">영상</a>
+        <a href="#home" data-page="home">전체</a><a href="#articles" data-page="articles">소식</a><a href="#videos" data-page="videos">영상</a>
       </nav>
       <div class="utilities">
         <button type="button" data-action="search" aria-controls="search-panel" aria-expanded="false"><i data-icon="search"></i><span>검색</span></button>
@@ -31,7 +31,7 @@
       <label for="query">검색</label><input type="search" id="query" placeholder="제목, 브랜드, 모델명, 출처"><button type="button" data-action="search-close">닫기</button>
     </div>
     <div class="frame filters">
-      <div class="filter-groups"><div class="filter-group"><span class="group-label">BRANDS</span><div id="brands" class="brands" aria-label="브랜드"></div></div><div class="filter-group racing-group"><span class="group-label">RACING</span><div id="racing" class="brands" aria-label="대회"></div></div></div>
+      <div class="filter-groups"><div class="filter-group"><button type="button" class="group-label" data-brand="brands">BRANDS</button><div id="brands" class="brands" aria-label="브랜드"></div></div><div class="filter-group racing-group"><button type="button" class="group-label" data-brand="racing">RACING</button><div id="racing" class="brands" aria-label="대회"></div></div></div>
       <div class="selects">
         <label><span class="sr">지역</span><select id="region"><option value="all">국내외</option><option value="global">국외</option><option value="kr">국내</option></select></label>
         <label><span class="sr">출처</span><select id="source"></select></label>
@@ -43,8 +43,8 @@
   <p class="sr" id="status" role="status"></p>
   <nav class="bottom-nav" aria-label="주 메뉴">
     <a href="#home" data-page="home"><i data-icon="home"></i>홈</a>
-    <a href="#latest" data-page="latest"><i data-icon="clock"></i>최신</a>
-    <a href="#articles" data-page="articles"><i data-icon="article"></i>글</a>
+    
+    <a href="#articles" data-page="articles"><i data-icon="article"></i>소식</a>
     <a href="#videos" data-page="videos"><i data-icon="video"></i>영상</a>
     <a href="#saved" data-page="saved"><i data-icon="bookmark"></i>저장</a>
   </nav>
