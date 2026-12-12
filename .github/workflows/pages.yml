@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -82,10 +83,26 @@ jobs:
         if: steps.changed.outputs.publish == 'true'
         with:
           path: site
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: 배포 파일 확인
+        if: steps.changed.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in {1..12}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq "[.artifacts[] | select(.name == \"$ARTIFACT_NAME\" and .expired == false)] | length" || true)
+            if [[ "$count" == 1 ]]; then exit 0; fi
+            sleep 5
+          done
+          echo "Deployment artifact not visible" >&2
+          exit 1
       - name: GitHub Pages에 게시
         id: deploy
         if: steps.changed.outputs.publish == 'true'
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: 성공한 데이터 스냅샷 캐시
         uses: actions/cache/save@v4
         if: steps.deploy.outcome == 'success' && github.event_name != 'push'
