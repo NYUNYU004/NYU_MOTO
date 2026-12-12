@@ -52,7 +52,10 @@ jobs:
           if curl --fail --silent --location --max-time 15 https://nyunyu004.github.io/NYU_MOTO/data/feed.json -o "$RUNNER_TEMP/published.json"; then
             python scripts/restore.py "$RUNNER_TEMP/published.json"
           fi
-          sha256sum site/data/feed.json > "$RUNNER_TEMP/feed.sha"
+          if curl --fail --silent --location --max-time 15 https://nyunyu004.github.io/NYU_MOTO/data/rankings.json -o "$RUNNER_TEMP/rankings.json"; then
+            cp "$RUNNER_TEMP/rankings.json" site/data/rankings.json
+          fi
+          sha256sum site/data/feed.json site/data/rankings.json > "$RUNNER_TEMP/feed.sha"
       - name: 공식 출처 수집 및 한국어 번역
         if: github.event_name != 'push'
         env:
@@ -66,6 +69,7 @@ jobs:
           else
             python scripts/collect.py
           fi
+          python scripts/rankings.py
       - name: 게시 대상 검사
         id: changed
         run: |

@@ -261,7 +261,7 @@ def article(src,url,hint,listed_date,current,excerpt=""):
     return row if classify(row, src) else None
 
 
-def youtube_api(endpoint, **params):
+def youtube_api(endpoint, return_page=False, **params):
     try:
         response = session().get("https://www.googleapis.com/youtube/v3/"+endpoint,
                                  params={**params,"key":os.environ["YOUTUBE_API_KEY"]},timeout=(6,15))
@@ -269,7 +269,8 @@ def youtube_api(endpoint, **params):
         raise ValueError("YouTube Data API connection failed") from None
     if not response.ok:
         raise ValueError("YouTube Data API HTTP "+str(response.status_code))
-    return response.json().get("items",[])
+    payload = response.json()
+    return payload if return_page else payload.get("items",[])
 
 
 def video_feed(src,current):
@@ -280,10 +281,21 @@ def video_feed(src,current):
     channel = found[0]["id"]
     uploads = found[0]["contentDetails"]["relatedPlaylists"]["uploads"]
     rows = []
-    entries = youtube_api("playlistItems",part="snippet,contentDetails",playlistId=uploads,maxResults=min(50,src.get("videoLimit",15)))
+    entries = []
+    cutoff = (datetime.now(timezone.utc)-timedelta(days=365)).isoformat()
+    token = None
+    for _ in range(src.get("pages",1)):
+        payload = youtube_api("playlistItems",return_page=True,part="snippet,contentDetails",playlistId=uploads,maxResults=min(50,src.get("videoLimit",15)),**({"pageToken":token} if token else {}))
+        batch = payload.get("items",[])
+        entries.extend(batch)
+        token = payload.get("nextPageToken")
+        if not token or any((e.get("contentDetails",{}).get("videoPublishedAt") or "9999") < cutoff for e in batch):
+            break
     for entry in entries:
         snippet = entry.get("snippet",{})
         details = entry.get("contentDetails",{})
+        if (details.get("videoPublishedAt") or "") < cutoff:
+            continue
         key = details.get("videoId")
         owner = snippet.get("videoOwnerChannelId")
         title = clean(snippet.get("title"))
@@ -395,7 +407,7 @@ def collect_source(src,current,existing):
 
 def youtube_stats(items,key,current):
     videos = sorted((row for row in items.values() if row.get("videoId")),
-                    key=lambda row:row.get("publishedAt") or row["firstSeenAt"],reverse=True)[:150]
+                    key=lambda row:row.get("publishedAt") or row["firstSeenAt"],reverse=True)[:1800]
     for offset in range(0,len(videos),50):
         batch = videos[offset:offset+50]
         try:
@@ -499,7 +511,7 @@ def main():
     now = stamp()
     old = read_json(FILE,{"items":[],"sources":[]})
     source_list = read_json(ROOT/"sources.json",[])
-    active = [src for src in source_list if args.full or (src.get("type")!="media" and not src.get("slow"))]
+    active = [{**src,"pages":src.get("pages",1) if args.full else 1} for src in source_list if args.full or (src.get("type")!="media" and not src.get("slow"))]
     status = {item["id"]:item for item in old["sources"]}
     rows = {item["id"]:item.copy() for item in old["items"] if classify(item)}
     source_by_id = {item["id"]:item for item in source_list}
@@ -559,7 +571,12 @@ def main():
             for field in ("views","previousViews","likes","duration","apiCheckedAt"):
                 row.pop(field,None)
     ordered = sorted(rows.values(),key=lambda row:row.get("publishedAt") or row["firstSeenAt"],reverse=True)
-    ordered = ordered[:600]
+    cutoff = (datetime.now(timezone.utc)-timedelta(days=365)).isoformat()
+    ordered = [r for r in ordered if r["type"]!="video" or (r.get("publishedAt") or r["firstSeenAt"]) >= cutoff]
+    # Reserve space for brand content; do not let race uploads crowd it out.
+    race = [r for r in ordered if r.get("sport") and r["type"]=="video"][:1200]
+    other = [r for r in ordered if not (r.get("sport") and r["type"]=="video")][:600]
+    ordered = sorted(race+other,key=lambda r:r.get("publishedAt") or r["firstSeenAt"],reverse=True)
     translation_order = sorted(ordered,key=lambda r:r["sourceType"]!="official")
     apply_translation(translation_order,now,args.translate_budget,read_json(ROOT/"reviewed-translations.json",{}))
 

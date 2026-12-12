@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#130d10">
   <link rel="icon" href="./assets/icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
-  <link rel="stylesheet" href="./style.css?v=motorsport-1">
-  <script src="./app.js?v=motorsport-1" defer></script>
+  <link rel="stylesheet" href="./style.css?v=motorsport-2">
+  <script src="./app.js?v=motorsport-2" defer></script>
   <title>NYU MOTO — 글로벌 모터사이클 공식 소식</title>
 </head>
 <body>
@@ -31,8 +31,8 @@
       <label for="query">검색</label><input type="search" id="query" placeholder="제목, 브랜드, 모델명, 출처"><button type="button" data-action="search-close">닫기</button>
     </div>
     <div class="frame filters">
-      <div id="brands" class="brands" aria-label="브랜드"></div>
-      <div class="selects"><label id="event-filter" hidden><span class="sr">대회</span><select id="event"></select></label>
+      <div class="filter-groups"><div class="filter-group"><span class="group-label">BRANDS</span><div id="brands" class="brands" aria-label="브랜드"></div></div><div class="filter-group racing-group"><span class="group-label">RACING</span><div id="racing" class="brands" aria-label="대회"></div></div></div>
+      <div class="selects">
         <label><span class="sr">지역</span><select id="region"><option value="all">국내외</option><option value="global">국외</option><option value="kr">국내</option></select></label>
         <label><span class="sr">출처</span><select id="source"></select></label>
         <label><span class="sr">정렬</span><select id="sort"></select></label>

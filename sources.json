@@ -192,7 +192,8 @@
     "channel": "UCYrsu_i_7BMQhKXS7ElcEtg",
     "sport": "enduro",
     "event": "hewc",
-    "videoLimit": 50
+    "videoLimit": 50,
+    "pages": 4
   },
   {
     "region": "global",
@@ -202,7 +203,8 @@
     "handle": "rbromaniacs",
     "sport": "enduro",
     "event": "romaniacs",
-    "videoLimit": 50
+    "videoLimit": 50,
+    "pages": 4
   },
   {
     "region": "global",
@@ -211,7 +213,8 @@
     "name": "MotoGP",
     "handle": "motogp",
     "sport": "motogp",
-    "videoLimit": 50
+    "videoLimit": 50,
+    "pages": 4
   },
   {
     "region": "global",
@@ -221,7 +224,8 @@
     "handle": "RedBullMotorsports",
     "sport": "enduro",
     "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC",
-    "videoLimit": 50
+    "videoLimit": 50,
+    "pages": 4
   },
   {
     "region": "global",
@@ -232,7 +236,8 @@
     "sport": "enduro",
     "type": "media",
     "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC",
-    "videoLimit": 50
+    "videoLimit": 50,
+    "pages": 4
   },
   {
     "region": "global",
@@ -241,7 +246,7 @@
     "name": "MotoGP 공식 뉴스",
     "sport": "motogp",
     "url": "https://www.motogp.com/en/news/latest",
-    "match": "/en/news/\\d{4}/\\d{2}/\\d{2}/[^/?#]+/\\d+",
+    "match": "/en/news/\\d{4}/\\d{2}/\\d{2}/(?:[^/?#]+/)?\\d+",
     "limit": 10
   },
   {
@@ -254,5 +259,17 @@
     "url": "https://www.redbullromaniacs.com/visitors/event-news-reports/",
     "match": "/visitors/event-news-reports/details/[^/?#]+",
     "limit": 8
+  },
+  {
+    "id": "world-hard-enduro-media",
+    "name": "World Hard Enduro",
+    "channel": "UC8r7MnK5RAfxweGWSNjibrA",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "sport": "enduro",
+    "videoLimit": 50,
+    "pages": 4,
+    "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC|Enduro"
   }
 ]

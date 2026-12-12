@@ -35,7 +35,7 @@ function writeLocal(key, value) {
 }
 const filter = {brand:"all",region:"all",source:"all",sort:"new",query:"",...readLocal("filters",{})};
 if (!Object.hasOwn(names,filter.brand)) filter.brand="all";
-filter.event=filter.event || "all";
+delete filter.event;
 const prefs = {theme:"dark",size:"100",...readLocal("preferences",{})};
 const bookmarks = new Set(readLocal("bookmarks",[]));
 const read = new Set(readLocal("read",[]));
@@ -93,7 +93,7 @@ for (const [id,label] of Object.entries(names)) {
   name.className = "brand-label";
   name.textContent = id==="BMW" ? "BMW" : label;
   button.append(name);
-  $("#brands").append(button);
+  $(["enduro","motogp"].includes(id)?"#racing":"#brands").append(button);
 }
 $("#region").value = filter.region;
 $("#query").value = filter.query;
@@ -181,7 +181,6 @@ function filtered() {
   const source = $("#source").value || "all";
   return items.filter(item =>
     (filter.brand === "all" || item.brand === filter.brand || item.sport === filter.brand) &&
-    (filter.event === "all" || !["enduro","motogp"].includes(filter.brand) || item.event === filter.event) &&
     (filter.region === "all" || item.region === filter.region) &&
     (source === "all" || item.sourceType === source) &&
     (page !== "saved" || bookmarks.has(item.id)) &&
@@ -189,9 +188,6 @@ function filtered() {
   );
 }
 function setFilters() {
-  const eventChoices=filter.brand==="enduro"?[["all","전체 대회"],["hewc","HEWC"],["erzbergrodeo","Erzbergrodeo"],["romaniacs","Romaniacs"]]:filter.brand==="motogp"?[["all","전체 대회"],["motogp","MotoGP"],["moto2","Moto2"],["moto3","Moto3"]]:[["all","전체 대회"]];
-  $("#event-filter").hidden=eventChoices.length===1;
-  options($("#event"),eventChoices,"event");
   for (const el of document.querySelectorAll("[data-brand]")) el.setAttribute("aria-pressed",el.dataset.brand === filter.brand);
   options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],["media",domainLabels.media]],"source");
   const scope = filtered().filter(item => item.type === "video");
@@ -269,12 +265,24 @@ function section(label,symbol,entries,extra="",more="") {
   const videos = extra.startsWith("film");
   return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : entries.map(row).join(""))+'</section>';
 }
+let rankings={};
+function raceRankings() {
+  const gp=filter.brand==="motogp";
+  const official=gp?"https://stats.motogp.com/en/world-standing":"https://www.fim-moto.com/en/sports/view/fim-hard-enduro-world-championship-4720";
+  const blocks=gp?["riders","constructors"].map(kind=>{
+    const data=rankings[kind];
+    if(!data?.rows?.length)return "";
+    const riders=kind==="riders";
+    return '<h3>'+ (riders?"선수 · 바이크 순위":"제조사 순위")+'</h3><p class="rank-note">'+escapeHtml(data.season)+' 시즌 · 공식 집계 · '+escapeHtml(new Date(data.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p><div class="rank-scroll"><table class="rank-table"><thead><tr><th>순위</th>'+(riders?"<th>선수</th>":"")+'<th>바이크</th><th>포인트</th></tr></thead><tbody>'+data.rows.map(r=>'<tr><td>'+escapeHtml(r.rank)+'</td>'+(riders?'<td>'+escapeHtml(r.rider)+'</td>':"")+'<td>'+escapeHtml(r.bike)+'</td><td>'+escapeHtml(r.points||"—")+'</td></tr>').join("")+'</tbody></table></div>';
+  }).join(""):"";
+  return '<section class="section"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹</h2></div>'+(blocks||'<p class="rank-note">공식 순위 데이터 확인 중 · 실시간 순위 미연동</p>')+'<div class="rank-links"><a href="'+official+'">공식 순위 확인 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':"")+'</div></section>';
+}
 function home(list) {
   if (["enduro","motogp"].includes(filter.brand)) {
     const videos=list.filter(i=>i.type==="video").sort(newest);
     const recent=videos.slice(0,12), seen=new Set(recent.map(i=>i.id));
     const popular=videos.filter(i=>!seen.has(i.id)).sort((a,b)=>notable(b)-notable(a)|| (b.views||0)-(a.views||0)).slice(0,9);
-    return section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+section("대회 최신 소식","article",list.filter(i=>i.type==="article").sort(newest).slice(0,10),"","articles");
+    return raceRankings()+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+section("대회 최신 소식","article",list.filter(i=>i.type==="article").sort(newest).slice(0,10),"","articles");
   }
   const taken = new Set();
   function take(candidates,count) {
@@ -294,7 +302,7 @@ function home(list) {
   const top = splitHome.matches ? take(scored,Math.min(4,Math.max(0,scored.length-3))) : [];
   const local = take(articles.filter(i=>i.region==="kr" && i.sourceType==="official"),3);
   const recent = take([...official].sort(newest),5);
-  const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>(b.sourceType==="official")-(a.sourceType==="official")),6);
+  const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>Number(Boolean(b.sport))-Number(Boolean(a.sport))||newest(a,b)),6);
   const media = take(articles.filter(i=>i.sourceType==="media"),4);
   return (lead ? '<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",top,"trending")+'</div>' : "")+
     '<div class="middle">'+section("공식 홈페이지 최신 글","article",recent,"","articles")+section("최신 영상","video",videos,"film","videos")+'</div>'+
@@ -313,7 +321,8 @@ function render() {
   list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
   const shown = list.slice(0,limit);
   const empty = page === "saved" && !bookmarks.size ? "저장한 소식이 없습니다." : "조건에 맞는 소식이 없습니다.";
-  if (!shown.length) $("#content").innerHTML = '<p class="empty">'+empty+'</p>';
+  if (!shown.length && page==="home" && ["enduro","motogp"].includes(filter.brand)) $("#content").innerHTML=raceRankings()+'<p class="empty">수집된 콘텐츠가 없습니다.</p>';
+  else if (!shown.length) $("#content").innerHTML = '<p class="empty">'+empty+'</p>';
   else if (page === "home") $("#content").innerHTML = home(list);
   else {
     const type = page==="videos" ? "video-grid video-gallery" : page==="articles" ? "feed-list" : "feed-list mixed";
@@ -358,6 +367,7 @@ async function refresh(manual=false) {
     const response = await fetch("./data/feed.json",{cache:"no-store"});
     if (!response.ok) throw new Error("feed");
     const data = await response.json();
+    try {const responseRank=await fetch("./data/rankings.json",{cache:"no-store"});if(responseRank.ok)rankings=await responseRank.json();}catch{}
     const expiry = Date.now()-29*86400000;
     items=data.items.filter(i=>i.id&&secureUrl(i.url)&&["article","video"].includes(i.type)
       && (["KTM","DUCATI","BMW"].includes(i.brand)||["enduro","motogp"].includes(i.sport))
@@ -412,7 +422,7 @@ document.addEventListener("click",event => {
     else document.querySelectorAll("[data-save]").forEach(node=>{if(node.dataset.save===id) node.setAttribute("aria-pressed",bookmarks.has(id));});
     $("#status").textContent=bookmarks.has(id)?"저장했습니다.":"저장을 해제했습니다.";
   }
-  if (button.dataset.brand) { filter.brand=button.dataset.brand; filter.event="all"; apply(); }
+  if (button.dataset.brand) { filter.brand=button.dataset.brand; apply(); }
   switch(button.dataset.action) {
     case "search": setSearch($("#search-panel").hidden); if(!$("#search-panel").hidden) $("#query").focus(); break;
     case "search-close": setSearch(false); $("[data-action=search]").focus(); break;
@@ -421,7 +431,7 @@ document.addEventListener("click",event => {
     case "more": limit+=20; render(); break;
   }
 });
-for (const id of ["region","source","sort","event"]) $("#"+id).addEventListener("change",event=>{filter[id]=event.target.value;apply();});
+for (const id of ["region","source","sort"]) $("#"+id).addEventListener("change",event=>{filter[id]=event.target.value;apply();});
 $("#query").addEventListener("input",event=>{filter.query=event.target.value;apply();});
 $("#settings").addEventListener("change",event=>{
   if(!["theme","size"].includes(event.target.name)) return;
