@@ -129,6 +129,53 @@ function notable(item) {
   return (item.sourceType==="official" ? 3 : 0) + Math.min(4,editorial) +
     Math.min(5,attention*2) + (item.publishedAt ? 15/(1+age/8) : 0);
 }
+// Keep distinct local launches and saved records. Collapse only the same
+// release, including official language editions, in the visible feed.
+function storyText(value) {
+  return (value || "").normalize("NFKC").toLocaleLowerCase("ko").replace(/[^\p{L}\p{N}]+/gu,"");
+}
+function storyUrl(value) {
+  try {
+    const u = new URL(value);
+    for (const k of ["lang","language","country","utm_source","utm_medium","utm_campaign"]) u.searchParams.delete(k);
+    return u.hostname.replace(/^www\./,"")+u.pathname.replace(/\/$/,"")+u.search;
+  } catch { return ""; }
+}
+function photoKey(value) {
+  try { const u = new URL(value); return u.hostname+u.pathname; } catch { return ""; }
+}
+function distinctTerms(item) {
+  const stop = new Set(["ducati","yamaha","honda","motorrad","racing","official","motorcycle","global","world","team","press","media","house","news","2026","2027","2028","2025"]);
+  return new Set(((item.titleOriginal||"").toLowerCase().match(/[a-z0-9]{4,}/g)||[]).filter(t=>!stop.has(t)));
+}
+function sameStory(a,b) {
+  if (a.id===b.id) return true;
+  if (a.type!=="article" || b.type!=="article" || a.brand!==b.brand || a.region!==b.region) return false;
+  if (a.storyKey && a.storyKey===b.storyKey) return true;
+  const ua=storyUrl(a.url), ub=storyUrl(b.url);
+  if (ua && ua===ub) return true;
+  const ta=storyText(a.titleKo||a.titleOriginal), tb=storyText(b.titleKo||b.titleOriginal);
+  if (ta.length>=14 && ta===tb && Math.abs(epoch(a)-epoch(b))<=3*86400000) return true;
+  if (a.sourceType!=="official" || b.sourceType!=="official" || a.language===b.language ||
+      !a.publishedAt || !b.publishedAt || Math.abs(epoch(a)-epoch(b))>2*86400000) return false;
+  const ia=photoKey(a.image), ib=photoKey(b.image);
+  if (!ia || ia!==ib) return false;
+  const at=distinctTerms(a), bt=distinctTerms(b);
+  return [...at].filter(t=>bt.has(t)).length>=2;
+}
+function storyPreference(i) {
+  return (i.translationMethod==="reviewed"?8:0)+(i.titleKo?4:0)+(i.summaryKo?2:0)+(i.sourceType==="official"?1:0)+(i.language==="ko"?.5:0);
+}
+function uniqueStories(list) {
+  const result=[];
+  for (const item of list) {
+    const n=result.findIndex(other=>sameStory(item,other));
+    if(n<0) result.push(item);
+    else if(storyPreference(item)>storyPreference(result[n])) result[n]=item;
+  }
+  return result;
+}
+
 function filtered() {
   const tokens = filter.query.toLocaleLowerCase("ko").trim().split(/\s+/).filter(Boolean);
   const source = $("#source").value || "all";
@@ -206,15 +253,13 @@ function section(label,symbol,entries,extra="",more="") {
 }
 function home(list) {
   const taken = new Set();
-  const photos = new Set();
   function take(candidates,count) {
     const selected = [];
     for (const item of candidates) {
       if (selected.length>=count) break;
-      if (taken.has(item.id) || (item.image && photos.has(item.image))) continue;
+      if (taken.has(item.id)) continue;
       selected.push(item);
       taken.add(item.id);
-      if (item.image) photos.add(item.image);
     }
     return selected;
   }
@@ -224,7 +269,7 @@ function home(list) {
   const lead = take([...scored.filter(i=>i.image),...scored.filter(i=>!i.image)],1)[0];
   const top = splitHome.matches ? take(scored,Math.min(4,Math.max(0,scored.length-3))) : [];
   const local = take(articles.filter(i=>i.region==="kr" && i.sourceType==="official"),3);
-  const recent = take(official,5);
+  const recent = take([...official].sort(newest),5);
   const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>(b.sourceType==="official")-(a.sourceType==="official")),6);
   const media = take(articles.filter(i=>i.sourceType==="media"),4);
   return (lead ? '<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",top,"trending")+'</div>' : "")+
@@ -238,7 +283,8 @@ function render() {
     return;
   }
   const sort = $("#sort").value;
-  const list = filtered().filter(i => (page !== "articles" || i.type === "article") && (page !== "videos" || i.type === "video"));
+  const filteredList = filtered().filter(i => (page !== "articles" || i.type === "article") && (page !== "videos" || i.type === "video"));
+  const list = page==="saved" ? filteredList : uniqueStories(filteredList);
   const metric = {notable,popular:notable,views:i=>i.views??-1,likes:i=>i.likes??-1}[sort];
   list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
   const shown = list.slice(0,limit);

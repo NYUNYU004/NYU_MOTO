@@ -10,6 +10,7 @@ import ctranslate2
 import langid
 import requests
 import sentencepiece
+from editorial import poor_korean
 
 MODELS = {
     "en-ko": "1_1",
@@ -39,7 +40,7 @@ MARKER = re.compile(r"\[\s*(87\d{2})\s*\]")
 def language(text, fallback):
     if re.search(r"[\u3040-\u30ff]", text):
         return "ja"
-    if re.search(r"[가-힣]", text):
+    if len(re.findall(r"[가-힣]", text)) >= 3 or (fallback == "ko" and re.search(r"[가-힣]", text)):
         return "ko"
     # A compact model name or branded English phrase is not enough to
     # override the language declared on a source.
@@ -131,16 +132,19 @@ class LocalTranslator:
                 value = self.step(value, source+"-en")
             return self.step(value, "en-ko")
 
-        out = translate_value(marked)
-        # A translation that lost model names is unsafe to publish. A second
-        # pass keeps them verbatim and translates only the adjoining text.
-        if sorted(MARKER.findall(out)) != sorted(protected):
-            chunks = re.split(r"(\[\s*87\d{2}\s*\])", marked)
-            out = " ".join(protected[MARKER.fullmatch(chunk)[1]] if MARKER.fullmatch(chunk)
-                           else translate_value(chunk.strip()) if re.search(r"[^\W\d_]",chunk)
-                           else chunk.strip() for chunk in chunks if chunk.strip())
-        else:
-            out = MARKER.sub(lambda match: protected[match[1]], out)
-        if not out or (not re.search(r"[가-힣]",out) and any(c.islower() for c in MARKER.sub("",marked))):
-            raise ValueError("No Korean translation")
+        # Keep complete sentences intact. Translating fragments independently
+        # destroys grammar and often produces Korean/English hybrid headlines.
+        candidate = translate_value(marked)
+        out = ""
+        if sorted(MARKER.findall(candidate)) == sorted(protected):
+            out = MARKER.sub(lambda match: protected[match[1]], candidate)
+        if not out or poor_korean(out):
+            candidate = translate_value(text)
+            # The second pass must keep literal model identifiers intact.
+            literal_terms = [m.group() for m in LOCKED.finditer(text)
+                             if glossary.get(m.group().casefold(), m.group()) == m.group()]
+            if all(term.casefold() in candidate.casefold() for term in literal_terms) and not poor_korean(candidate):
+                out = candidate
+        if not out or poor_korean(out):
+            raise ValueError("Korean translation quality check failed")
         return re.sub(r"\s+([.,!?])",r"\1",out).strip()

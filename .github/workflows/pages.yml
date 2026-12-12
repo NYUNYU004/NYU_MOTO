@@ -69,7 +69,9 @@ jobs:
       - name: 게시 대상 검사
         id: changed
         run: |
+          python scripts/editorial.py site/data/feed.json
           python scripts/validate.py
+          node --check site/app.js
           if [[ "$GITHUB_EVENT_NAME" == 'push' || "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]] || ! sha256sum --check --status "$RUNNER_TEMP/feed.sha"; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi

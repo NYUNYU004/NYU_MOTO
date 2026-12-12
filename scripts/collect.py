@@ -18,6 +18,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from translate import LocalTranslator, language
+from editorial import apply_editorial, poor_korean
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / "site/data/feed.json"
@@ -310,24 +311,27 @@ def import_articles(src,current,existing):
         listings.append(src["url"].format(year=datetime.now(timezone.utc).year-1))
     candidates = {}
     if src.get("feed"):
-        raw,final = fetch(src["feed"])
-        entries = ET.fromstring(raw)
-        for node in [*entries.findall("a:entry",ATOM),*entries.findall("./channel/item")]:
-            headline = node.findtext("a:title",namespaces=ATOM) or node.findtext("title") or ""
-            atom_link = node.find("a:link[@rel='alternate']",ATOM)
-            link = web_url(atom_link.get("href") if atom_link is not None else node.findtext("link"),final)
-            pub = node.findtext("a:published",namespaces=ATOM) or node.findtext("pubDate") or ""
-            if not link or not re.search(src["match"],link,re.I):
-                continue
-            if src.get("feedLanguage") and language(headline,src["language"])!=src["language"]:
-                continue
-            description = node.findtext("description") or node.findtext("a:summary",namespaces=ATOM) or ""
-            excerpt = BeautifulSoup(description,"html.parser").get_text(" ",strip=True)
-            candidates[identity(link)]=(link,headline,[pub],short(excerpt))
-            if len(candidates)>=src.get("limit",6):
-                break
-        if candidates:
-            listings=[]
+        try:
+            raw,final = fetch(src["feed"])
+            entries = ET.fromstring(raw)
+            for node in [*entries.findall("a:entry",ATOM),*entries.findall("./channel/item")]:
+                headline = node.findtext("a:title",namespaces=ATOM) or node.findtext("title") or ""
+                atom_link = node.find("a:link[@rel='alternate']",ATOM)
+                link = web_url(atom_link.get("href") if atom_link is not None else node.findtext("link"),final)
+                pub = node.findtext("a:published",namespaces=ATOM) or node.findtext("pubDate") or ""
+                if not link or not re.search(src["match"],link,re.I):
+                    continue
+                if src.get("feedLanguage") and language(headline,src["language"])!=src["language"]:
+                    continue
+                description = node.findtext("description") or node.findtext("a:summary",namespaces=ATOM) or ""
+                excerpt = BeautifulSoup(description,"html.parser").get_text(" ",strip=True)
+                candidates[identity(link)]=(link,headline,[pub],short(excerpt))
+                if len(candidates)>=src.get("limit",6):
+                    break
+            if candidates:
+                listings=[]
+        except (ValueError, ET.ParseError, requests.RequestException) as error:
+            print(src["id"], "RSS unavailable; trying official listing:", str(error)[:120], flush=True)
     for listing in listings:
         raw,final = fetch(listing)
         page = BeautifulSoup(raw,"html.parser")
@@ -442,6 +446,7 @@ def apply_translation(rows,current,budget,reviewed):
     translator = LocalTranslator()
     for row in rows:
         row["tags"] = [label for label,pattern in TAGS.items() if re.search(pattern,row["titleOriginal"],re.I)]
+        apply_editorial(row)
         summary = summary_input(row)
         fields = [("titleKo",title_input(row)),("summaryKo",summary)]
         missing = [(key,text) for key,text in fields if text and not (row.get(key) or "").strip()]
@@ -464,6 +469,8 @@ def apply_translation(rows,current,budget,reviewed):
                 translated = locked.get(key) or translator.translate(text,source)
                 if not translated or not translated.strip():
                     raise ValueError("Empty translation")
+                if source != "ko" and not locked.get(key) and poor_korean(translated):
+                    raise ValueError("Korean translation quality check failed")
                 row[key] = translated
             except Exception as error:
                 failed = True
