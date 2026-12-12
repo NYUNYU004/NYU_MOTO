@@ -270,10 +270,16 @@ function video(item) {
   const likes = Number.isFinite(item.likes) ? '<span>'+icon("like")+'<span title="좋아요 '+item.likes.toLocaleString("ko-KR")+'">'+number.format(item.likes)+'</span></span>' : "";
   return '<article class="video-card'+(read.has(item.id) ? " read" : "")+'"><a class="video-poster'+(item.vertical ? " vertical" : "")+'" '+link(item)+' aria-label="'+title(item)+'">'+image(item)+'<span class="play">'+icon("play")+'</span>'+duration(item.duration)+'</a><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+videoSummary(item)+(views||likes ? '<p class="meta stats">'+views+likes+'</p>' : "")+timestamp(item)+'</div></article>';
 }
-function section(label,symbol,entries,extra="",more="") {
+function section(label,symbol,entries,extra="",more="",preview=entries.length) {
   if (!entries.length) return "";
   const videos = extra.startsWith("film");
-  return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+viewControls(videos?"videos":"articles")+(more ? '<a class="more" href="#'+more+'">더보기 '+icon("arrow")+'</a>' : '')+'</div>'+(videos ? '<div class="video-grid">'+entries.map(video).join("")+'</div>' : '<div class="article-section-list">'+entries.map(row).join("")+'</div>')+'</section>';
+  const count=Math.min(entries.length,preview);
+  const cards=entries.map((item,i)=>{
+    const html=videos?video(item):row(item);
+    return i<count?html:html.replace("<article ",'<article hidden data-section-extra="true" ');
+  }).join("");
+  const remaining=entries.length-count;
+  return '<section class="section '+extra+'"><div class="section-head"><h2>'+icon(symbol)+label+'</h2>'+viewControls(videos?"videos":"articles")+(more ? '<a class="more" href="#'+more+'">전체보기 '+icon("arrow")+'</a>' : '')+'</div><div class="'+(videos?"video-grid":"article-section-list")+'">'+cards+'</div>'+(remaining>0?'<button type="button" class="section-more" data-action="section-more" aria-expanded="false" data-remaining="'+remaining+'">더보기 ('+remaining+') <span aria-hidden="true">⌄</span></button>':"")+'</section>';
 }
 let rankings={};
 function rankTable(rows,riders,preview=false) {
@@ -291,36 +297,50 @@ function raceRankings() {
   return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹 TOP 5</h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 공식 경기 결과에서 확인된 제조사만 표시</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>실시간 순위 아님</span></div></section>';
 }
 function home(list) {
-  if (["enduro","motogp","racing"].includes(filter.brand)) {
-    const videos=list.filter(i=>i.type==="video").sort(newest);
-    const recent=videos.slice(0,6), seen=new Set(recent.map(i=>i.id));
-    const popular=videos.filter(i=>!seen.has(i.id)).sort((a,b)=>notable(b)-notable(a)|| (b.views||0)-(a.views||0)).slice(0,3);
-    const news=list.filter(i=>i.type==="article").sort(newest);
-    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 최신 소식","article",news.slice(0,5),"","articles")+section("주목할 대회 소식","bolt",news.slice(5).sort((a,b)=>notable(b)-notable(a)).slice(0,5),"","articles")+'</div><div class="race-video-column">'+section("최신 경기 영상","video",recent,"film race-film","videos")+section("주목할 경기 영상","bolt",popular,"film race-film","videos")+'</div></div>';
-  }
-  const taken = new Set();
+  const small=mobileView.matches;
+  const counts={recentVideo:small?4:6,popularVideo:small?2:4,recentNews:small?3:5,popularNews:small?3:4};
+  const taken=new Set();
   function take(candidates,count) {
-    const selected = [];
-    for (const item of candidates) {
-      if (selected.length>=count) break;
-      if (taken.has(item.id)) continue;
-      selected.push(item);
-      taken.add(item.id);
+    const selected=[];
+    for(const item of candidates){
+      if(selected.length>=count)break;
+      if(taken.has(item.id))continue;
+      selected.push(item);taken.add(item.id);
     }
     return selected;
   }
-  const articles = list.filter(i => i.type==="article");
-  const official = articles.filter(i => i.sourceType==="official");
-  const scored = [...(official.length ? official : articles)].sort((a,b)=>notable(b)-notable(a));
-  const lead = take([...scored.filter(i=>i.image),...scored.filter(i=>!i.image)],1)[0];
-  const top = splitHome.matches ? take(scored,Math.min(4,Math.max(0,scored.length-3))) : [];
-  const local = take(articles.filter(i=>i.region==="kr" && i.sourceType==="official"),3);
-  const recent = take([...official].sort(newest),5);
-  const videos = take(list.filter(i=>i.type==="video").sort((a,b)=>Number(Boolean(b.sport))-Number(Boolean(a.sport))||newest(a,b)),6);
-  const media = take(articles.filter(i=>i.sourceType==="media"),4);
-  return (lead ? '<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",top,"trending")+'</div>' : "")+
-    '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recent,"","articles")+section("최신 영상","video",videos,"film","videos")+'</div>'+
-    '<div class="lower">'+section("국내 라이더 소식","globe",local)+section("미디어·기타 소식","article",media)+'</div>';
+  const articles=list.filter(i=>i.type==="article");
+  const videos=list.filter(i=>i.type==="video");
+  const byNews=[...articles].sort(newest);
+  const byVideo=[...videos].sort(newest);
+  const byImportance=(a,b)=>notable(b)-notable(a)||newest(a,b);
+  const byPopularity=(a,b)=>notable(b)-notable(a)||(b.views||0)-(a.views||0)||newest(a,b);
+  function extend(initial,candidates,extra=6){return initial.concat(take(candidates,extra));}
+  if(["enduro","motogp","racing"].includes(filter.brand)){
+    const recent=take(byVideo,counts.recentVideo);
+    const popular=take([...videos].sort(byPopularity),counts.popularVideo);
+    const latest=take(byNews,counts.recentNews);
+    const notableNews=take([...articles].sort(byImportance),counts.popularNews);
+    // Reserve every section's visible items before assigning additional ones.
+    const recentPool=extend(recent,byVideo,6),popularPool=extend(popular,[...videos].sort(byPopularity),6);
+    const latestPool=extend(latest,byNews,6),notablePool=extend(notableNews,[...articles].sort(byImportance),6);
+    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 최신 소식","article",latestPool,"","articles",latest.length)+section("주목할 대회 소식","bolt",notablePool,"","articles",notableNews.length)+'</div><div class="race-video-column">'+section("최신 경기 영상","video",recentPool,"film race-film","videos",recent.length)+section("주목할 경기 영상","bolt",popularPool,"film race-film","videos",popular.length)+'</div></div>';
+  }
+  const official=articles.filter(i=>i.sourceType==="official").sort(newest);
+  const scored=[...(official.length?official:articles)].sort(byImportance);
+  const localCandidates=articles.filter(i=>i.region==="kr"&&i.sourceType==="official").sort(newest);
+  const mediaCandidates=articles.filter(i=>i.sourceType==="media").sort(newest);
+  const videoCandidates=[...videos].sort((a,b)=>Number(Boolean(b.sport))-Number(Boolean(a.sport))||newest(a,b));
+  const lead=take([...scored.filter(i=>i.image),...scored.filter(i=>!i.image)],1)[0];
+  const top=splitHome.matches?take(scored,Math.min(counts.popularNews,Math.max(0,scored.length-3))):[];
+  const local=take(localCandidates,3);
+  const recent=take(official,counts.recentNews);
+  const latestVideos=take(videoCandidates,counts.recentVideo);
+  const media=take(mediaCandidates,small?3:4);
+  const topPool=top.length?extend(top,scored):[],localPool=local.length?extend(local,localCandidates):[],recentPool=recent.length?extend(recent,official):[],videoPool=extend(latestVideos,videoCandidates),mediaPool=media.length?extend(media,mediaCandidates):[];
+  return (lead?'<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",topPool,"trending","articles",top.length)+'</div>':"")+
+    '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recentPool,"","articles",recent.length)+section("최신 영상","video",videoPool,"film","videos",latestVideos.length)+'</div>'+
+    '<div class="lower">'+section("국내 라이더 소식","globe",localPool,"","articles",local.length)+section("미디어·기타 소식","article",mediaPool,"","articles",media.length)+'</div>';
 }
 function render() {
   setFilters();
@@ -432,6 +452,15 @@ document.addEventListener("click",event => {
     });
   }
   if (!button) return;
+  if(button.dataset.action==="section-more"){
+    const expanded=button.getAttribute("aria-expanded")==="true";
+    const section=button.closest(".section");
+    section.querySelectorAll("[data-section-extra]").forEach(card=>{card.hidden=expanded;});
+    button.setAttribute("aria-expanded",String(!expanded));
+    button.innerHTML=expanded?"더보기 ("+escapeHtml(button.dataset.remaining)+') <span aria-hidden="true">⌄</span>':'접기 <span aria-hidden="true">⌃</span>';
+    if(expanded&&button.getBoundingClientRect().top<0)section.scrollIntoView({block:"start"});
+    return;
+  }
   if(button.dataset.action==="rank-more"){
     const expanded=button.getAttribute("aria-expanded")==="true";
     button.closest(".race-ranking").querySelectorAll("[data-rank-extra]").forEach(row=>{row.hidden=expanded;row.style.display=expanded?"none":"";});
