@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 
 from translate import LocalTranslator, language
 from editorial import apply_editorial, poor_korean, video_description
+from scope import classify
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / "site/data/feed.json"
@@ -251,13 +252,13 @@ def article(src,url,hint,listed_date,current,excerpt=""):
     title = re.sub(r"\s*(?:\||-)\s*(KTM South Korea|KTM Sportmotorcycle|Ducati Korea|Honda 企業情報サイト|ヤマハ発動機株式会社|한국이륜차신문)\s*$","",name)
     brand = src.get("brand") or next((label for label,pattern in BRANDS.items()
                                      if re.search(pattern,title+" "+desc,re.I)),None)
-    if not brand:
+    if not brand and not src.get("sport"):
         return None
     row = base_row(src,canonical_url,"article",current)
     row.update(id=hashlib.sha256(identity(canonical_url).encode()).hexdigest()[:24], brand=brand,
                titleOriginal=short(title,270),summaryOriginal=short(desc) if desc != title else "",
                image=image,publishedAt=published)
-    return row
+    return row if classify(row, src) else None
 
 
 def youtube_api(endpoint, **params):
@@ -279,7 +280,7 @@ def video_feed(src,current):
     channel = found[0]["id"]
     uploads = found[0]["contentDetails"]["relatedPlaylists"]["uploads"]
     rows = []
-    entries = youtube_api("playlistItems",part="snippet,contentDetails",playlistId=uploads,maxResults=15)
+    entries = youtube_api("playlistItems",part="snippet,contentDetails",playlistId=uploads,maxResults=min(50,src.get("videoLimit",15)))
     for entry in entries:
         snippet = entry.get("snippet",{})
         details = entry.get("contentDetails",{})
@@ -289,6 +290,8 @@ def video_feed(src,current):
         if not key or not re.fullmatch(r"[A-Za-z0-9_-]{11}",key) or owner!=channel or not title:
             continue
         if src.get("exclude") and re.search(src["exclude"],title,re.I):
+            continue
+        if src.get("includeVideo") and not re.search(src["includeVideo"],title,re.I):
             continue
         description = snippet.get("description","")
         author = snippet.get("videoOwnerChannelTitle")
@@ -301,7 +304,8 @@ def video_feed(src,current):
                    titleOriginal=title,summaryOriginal=description,vertical=vertical,
                    publishedAt=details.get("videoPublishedAt"),
                    image=web_url(poster),apiCheckedAt=current,apiDerived=True)
-        rows.append(row)
+        if classify(row, src):
+            rows.append(row)
     return rows
 
 
@@ -497,14 +501,16 @@ def main():
     source_list = read_json(ROOT/"sources.json",[])
     active = [src for src in source_list if args.full or (src.get("type")!="media" and not src.get("slow"))]
     status = {item["id"]:item for item in old["sources"]}
-    rows = {item["id"]:item.copy() for item in old["items"]}
+    rows = {item["id"]:item.copy() for item in old["items"] if classify(item)}
     source_by_id = {item["id"]:item for item in source_list}
     for seed in read_json(ROOT/"seed-videos.json",[]):
         video_id = seed["videoId"]
         key = "yt-"+video_id
         if key in rows:
             continue
-        source = source_by_id[seed["sourceId"]]
+        source = source_by_id.get(seed["sourceId"])
+        if not source:
+            continue
         link = "https://www.youtube.com/"+("shorts/"+video_id if seed.get("vertical") else "watch?v="+video_id)
         row = base_row(source,link,"video",now)
         row.update(seed,id=key,channelId=source["channel"],language=source["language"],
@@ -538,7 +544,8 @@ def main():
                     merged.update(translationStatus="pending")
                     merged.pop("translatedAt",None)
                     merged.pop("translationMethod",None)
-                rows[row["id"]] = merged
+                if classify(merged, src):
+                    rows[row["id"]] = merged
 
     key = os.environ.get("YOUTUBE_API_KEY")
     if key and args.stats:

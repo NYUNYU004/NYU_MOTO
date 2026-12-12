@@ -124,71 +124,6 @@
     "limit": 6
   },
   {
-    "id": "honda-jp",
-    "name": "Honda 모터사이클 일본",
-    "brand": "HONDA",
-    "region": "global",
-    "language": "ja",
-    "url": "https://global.honda/jp/motorcycle/brand/news/",
-    "match": "/jp/(?:news|stories)/[^?#]+\\.html",
-    "exclude": "電動アシストマウンテンバイク",
-    "limit": 7
-  },
-  {
-    "id": "honda-global",
-    "name": "Honda 모터사이클 글로벌",
-    "brand": "HONDA",
-    "region": "global",
-    "language": "en",
-    "url": "https://global.honda/en/motorcycle/brand/news/",
-    "match": "/en/(?:newsroom/news|stories)/[^?#]+\\.html",
-    "limit": 6
-  },
-  {
-    "id": "honda-kr",
-    "name": "혼다코리아 모터사이클",
-    "brand": "HONDA",
-    "region": "kr",
-    "language": "ko",
-    "url": "https://www.hondakorea.co.kr/motorcycle/main/main.do",
-    "match": "/motorcycle/news/(?:newsView|event_2View|monthly-promotion|scstoryView)\\.do\\?[^#]*bbsNo=\\d+",
-    "limit": 6
-  },
-  {
-    "id": "yamaha-jp",
-    "name": "야마하 발동기 일본",
-    "brand": "YAMAHA",
-    "region": "global",
-    "language": "ja",
-    "url": "https://global.yamaha-motor.com/jp/news/{year}/",
-    "match": "/jp/news/\\d{4}/\\d{4}/[^?#]+\\.html",
-    "include": "二輪車|モータースポーツ",
-    "limit": 6
-  },
-  {
-    "id": "yamaha-global",
-    "name": "Yamaha Motor 글로벌",
-    "brand": "YAMAHA",
-    "region": "global",
-    "language": "en",
-    "url": "https://global.yamaha-motor.com/news/{year}/",
-    "match": "/news/\\d{4}/\\d{4}/[^?#]+\\.html",
-    "include": "Motorcycles|Motor Sports",
-    "limit": 6
-  },
-  {
-    "id": "yamaha-kr",
-    "slow": true,
-    "name": "야마하 코리아 · 한국모터트레이딩",
-    "brand": "YAMAHA",
-    "region": "kr",
-    "language": "ko",
-    "url": "https://ysk.co.kr/news/press_release.php",
-    "match": "/news/press_release\\.php\\?[^#]*mode=view",
-    "exclude": "튜닝카 페스티벌",
-    "limit": 7
-  },
-  {
     "id": "ktm-youtube",
     "name": "KTM",
     "brand": "KTM",
@@ -239,42 +174,6 @@
     "handle": "BMWMotorrad_Korea"
   },
   {
-    "id": "honda-kr-youtube",
-    "name": "Honda Motorcycle Korea",
-    "brand": "HONDA",
-    "region": "kr",
-    "language": "ko",
-    "channel": "UCd_Iw4TQqnmMzwMD-BsYkcA"
-  },
-  {
-    "id": "honda-youtube",
-    "name": "Honda Motorcycles Europe",
-    "brand": "HONDA",
-    "region": "global",
-    "language": "en",
-    "url": "https://global.honda/en/motorcycle/",
-    "channel": "UCEIR3GF5KiYoOVLIWCTnX-w"
-  },
-  {
-    "id": "yamaha-youtube",
-    "name": "Yamaha Motor Europe",
-    "brand": "YAMAHA",
-    "region": "global",
-    "language": "en",
-    "url": "https://global.yamaha-motor.com/",
-    "channel": "UCzrKTE2DW55HkfvD9EsX0Kw",
-    "exclude": "e[- ]?bike|marine|outboard|scoot.*e-kick|electric bicycle|WaveRunner|side.by.side|golf cart|snowmobile"
-  },
-  {
-    "id": "yamaha-kr-youtube",
-    "name": "Yamaha Motor Korea",
-    "brand": "YAMAHA",
-    "region": "kr",
-    "language": "ko",
-    "handle": "YamahaMotorKorea_hmt",
-    "channel": "UC4GvVeyt0ITmUg174soDYjQ"
-  },
-  {
     "id": "kmnews",
     "name": "한국이륜차신문",
     "region": "kr",
@@ -283,6 +182,77 @@
     "url": "https://www.kmnews.net/NEWS",
     "match": "/NEWS/\\?[^#]*bmode=view",
     "limit": 8,
-    "include": "두카티|Ducati|\\bKTM\\b|BMW|모토라드|혼다|Honda|야마하|Yamaha"
+    "include": "두카티|Ducati|\\bKTM\\b|BMW|모토라드|MotoGP|모토GP|하드 엔듀로|Erzbergrodeo|Romaniacs"
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "hewc-youtube",
+    "name": "FIM Hard Enduro World Championship",
+    "channel": "UCYrsu_i_7BMQhKXS7ElcEtg",
+    "sport": "enduro",
+    "event": "hewc",
+    "videoLimit": 50
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "romaniacs-youtube",
+    "name": "Red Bull Romaniacs",
+    "handle": "rbromaniacs",
+    "sport": "enduro",
+    "event": "romaniacs",
+    "videoLimit": 50
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "motogp-youtube",
+    "name": "MotoGP",
+    "handle": "motogp",
+    "sport": "motogp",
+    "videoLimit": 50
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "redbull-motorsports-enduro",
+    "name": "Red Bull Motorsports",
+    "handle": "RedBullMotorsports",
+    "sport": "enduro",
+    "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC",
+    "videoLimit": 50
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "enduro-life-media",
+    "name": "Enduro Life Media",
+    "handle": "endurolifecom",
+    "sport": "enduro",
+    "type": "media",
+    "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC",
+    "videoLimit": 50
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "motogp-news",
+    "name": "MotoGP 공식 뉴스",
+    "sport": "motogp",
+    "url": "https://www.motogp.com/en/news/latest",
+    "match": "/en/news/\\d{4}/\\d{2}/\\d{2}/[^/?#]+/\\d+",
+    "limit": 10
+  },
+  {
+    "region": "global",
+    "language": "en",
+    "id": "romaniacs-news",
+    "name": "Red Bull Romaniacs 공식 뉴스",
+    "sport": "enduro",
+    "event": "romaniacs",
+    "url": "https://www.redbullromaniacs.com/visitors/event-news-reports/",
+    "match": "/visitors/event-news-reports/details/[^/?#]+",
+    "limit": 8
   }
 ]

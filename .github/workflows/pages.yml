@@ -69,6 +69,7 @@ jobs:
       - name: 게시 대상 검사
         id: changed
         run: |
+          python scripts/scope.py site/data/feed.json
           python scripts/editorial.py site/data/feed.json
           python scripts/validate.py
           node --check site/app.js

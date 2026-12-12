@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#130d10">
   <link rel="icon" href="./assets/icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
-  <link rel="stylesheet" href="./style.css?v=editorial-1">
-  <script src="./app.js?v=video-editorial-2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=motorsport-1">
+  <script src="./app.js?v=motorsport-1" defer></script>
   <title>NYU MOTO — 글로벌 모터사이클 공식 소식</title>
 </head>
 <body>
@@ -32,8 +32,8 @@
     </div>
     <div class="frame filters">
       <div id="brands" class="brands" aria-label="브랜드"></div>
-      <div class="selects">
-        <label><span class="sr">지역</span><select id="region"><option value="all">국내외</option><option value="global">글로벌</option><option value="kr">국내</option></select></label>
+      <div class="selects"><label id="event-filter" hidden><span class="sr">대회</span><select id="event"></select></label>
+        <label><span class="sr">지역</span><select id="region"><option value="all">국내외</option><option value="global">국외</option><option value="kr">국내</option></select></label>
         <label><span class="sr">출처</span><select id="source"></select></label>
         <label><span class="sr">정렬</span><select id="sort"></select></label>
       </div>
