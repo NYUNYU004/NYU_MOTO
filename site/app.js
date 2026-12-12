@@ -294,7 +294,7 @@ function raceRankings() {
   const makers=gp?rankings.constructors:null;
   const detail=(label,body)=>'<details class="rank-expand"><summary>'+label+'</summary>'+body+'</details>';
   const blocks=rows.length?'<p class="rank-note">'+escapeHtml(data.season)+' 시즌 · '+(data.final?"최종 순위":"공식 집계")+' · '+escapeHtml(new Date(data.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p>'+rankTable(rows,true,true):'<p class="rank-note">공식 순위 수집 확인 필요</p>';
-  return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'공식 랭킹 TOP 5</h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 공식 경기 결과에서 확인된 제조사만 표시</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>실시간 순위 아님</span></div></section>';
+  return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'<span data-rank-heading data-total="'+rows.length+'">공식 랭킹'+(rows.length?' TOP '+Math.min(5,rows.length):'')+'</span></h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 공식 경기 결과에서 확인된 제조사만 표시</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>실시간 순위 아님</span></div></section>';
 }
 function home(list) {
   const small=mobileView.matches;
@@ -461,6 +461,8 @@ document.addEventListener("click",event => {
     const expanded=button.getAttribute("aria-expanded")==="true";
     button.closest(".race-ranking").querySelectorAll("[data-rank-extra]").forEach(row=>{row.hidden=expanded;row.style.display=expanded?"none":"";});
     button.setAttribute("aria-expanded",String(!expanded));
+    const heading=button.closest(".race-ranking").querySelector("[data-rank-heading]");
+    if(heading){const total=Number(heading.dataset.total);heading.textContent="공식 랭킹 TOP "+(expanded?Math.min(5,total):total);}
     button.innerHTML=expanded?"더보기 ("+escapeHtml(button.dataset.count)+"명) "+icon("arrow"):"접기";
     return;
   }
