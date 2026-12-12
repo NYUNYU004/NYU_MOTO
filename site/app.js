@@ -221,6 +221,16 @@ function image(item, priority=false) {
   const src = secureUrl(item.image);
   return src ? '<img src="'+src+'" alt="" '+(priority ? 'fetchpriority="high"' : 'loading="lazy"')+' decoding="async">' : "";
 }
+function videoSummary(item) {
+  const raw = (item.summaryKo || "").trim();
+  if (!raw) return "";
+  const key = s => (s || "").normalize("NFKC").toLocaleLowerCase("ko").replace(/[^\p{L}\p{N}]+/gu,"");
+  const titleKey = key(item.titleKo || item.titleOriginal);
+  if (key(raw) === titleKey) return "";
+  // Defensive display cleanup for older published snapshots.
+  const cleaned = raw.replace(/(?:[-_–—=]\s*){4,}/g," ").split(/(?:소셜\s*(?:채널|미디어)[^\n]{0,40}(?:따라라|따르|팔로우)|follow\s+us\s+on|(?:Instagram|TikTok|Facebook|LinkedIn)\s*[:：])/i)[0].trim();
+  return cleaned && key(cleaned) !== titleKey ? '<p class="summary">'+escapeHtml(cleaned)+'</p>' : "";
+}
 function summary(item) {
   const pending = ["pending","failed"].includes(item.translationStatus);
   const status = pending ? '<p class="summary notice">'+(item.translationStatus === "failed" ? "한국어 번역 실패 · 자동 재시도 예정" : "한국어 번역 대기 중")+'</p>' : "";
@@ -244,7 +254,7 @@ function duration(value) {
 function video(item) {
   const views = Number.isFinite(item.views) ? '<span>'+icon("play")+'<span title="조회수 '+item.views.toLocaleString("ko-KR")+'">조회 '+number.format(item.views)+'</span></span>' : "";
   const likes = Number.isFinite(item.likes) ? '<span>'+icon("like")+'<span title="좋아요 '+item.likes.toLocaleString("ko-KR")+'">'+number.format(item.likes)+'</span></span>' : "";
-  return '<article class="video-card'+(read.has(item.id) ? " read" : "")+'"><a class="video-poster'+(item.vertical ? " vertical" : "")+'" '+link(item)+' aria-label="'+title(item)+'">'+image(item)+'<span class="play">'+icon("play")+'</span>'+duration(item.duration)+'</a><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+summary(item)+(views||likes ? '<p class="meta stats">'+views+likes+'</p>' : "")+timestamp(item)+'</div></article>';
+  return '<article class="video-card'+(read.has(item.id) ? " read" : "")+'"><a class="video-poster'+(item.vertical ? " vertical" : "")+'" '+link(item)+' aria-label="'+title(item)+'">'+image(item)+'<span class="play">'+icon("play")+'</span>'+duration(item.duration)+'</a><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+videoSummary(item)+(views||likes ? '<p class="meta stats">'+views+likes+'</p>' : "")+timestamp(item)+'</div></article>';
 }
 function section(label,symbol,entries,extra="",more="") {
   if (!entries.length) return "";

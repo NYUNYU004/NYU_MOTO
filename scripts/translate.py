@@ -29,6 +29,9 @@ GLOSSARY = {
     "Monster Dark": "Monster Dark", "Desmo450 MX Factory": "Desmo450 MX Factory",
     "Desmo450 MX": "Desmo450 MX", "JOG125": "JOG125", "MT-09": "MT-09",
     "Honda SENSING RIDE": "Honda SENSING RIDE",
+    "Enduro": "엔듀로", "Motocross": "모토크로스",
+    "Behind the Scenes": "비하인드 스토리",
+    "Mr. Accidental Expert": "Mr. Accidental Expert",
 }
 LOCKED = re.compile(
     "|".join(re.escape(x) for x in sorted(GLOSSARY, key=len, reverse=True))

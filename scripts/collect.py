@@ -18,7 +18,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from translate import LocalTranslator, language
-from editorial import apply_editorial, poor_korean
+from editorial import apply_editorial, poor_korean, video_description
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / "site/data/feed.json"
@@ -438,6 +438,8 @@ def title_input(row):
 
 
 def summary_input(row):
+    if row.get("type") == "video":
+        return short(video_description(row.get("summaryOriginal")),280)
     raw = re.sub(r"https?://\S+|(?:^|\s)#[\w-]+"," ",row.get("summaryOriginal") or "")
     return short(raw,280)
 

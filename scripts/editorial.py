@@ -66,7 +66,86 @@ def reviewed_release(row):
             return key, title, summary
     return None
 
+
+# Remove promotional boilerplate from video descriptions only. Preserve all
+# original fields and any editorial content preceding the social footer.
+SOCIAL_FOOTER = re.compile(
+    r"(?:follow\s+(?:us|me|yamaha|ktm|ducati|honda|bmw)\b[^\n]{0,100}(?:social|instagram|facebook|tiktok|youtube|channel)|"
+    r"follow\s+(?:us|me)\s*(?:on\b|[:!])|"
+    r"(?:subscribe|like\s+and\s+subscribe)\s+(?:to\s+(?:our|the)\s+channel|for\s+more)|"
+    r"(?:social\s+media|social\s+channels|connect\s+with\s+us)\s*[:：]|"
+    r"(?:소셜\s*(?:미디어|채널|네트워크)|SNS)[^\n]{0,40}(?:팔로우|따라라|따르|구독)|"
+    r"(?:팔로우|구독)[^\n]{0,30}(?:소셜|SNS|인스타그램)|"
+    r"(?:follow|팔로우|구독)\s*(?:us|우리|하기)?\s*[:：])", re.I)
+SOCIAL_LINE = re.compile(r"^\s*(?:Instagram|Facebook|TikTok|LinkedIn|Twitter|YouTube|Threads|인스타그램|페이스북|틱톡|유튜브|링크드인|X)\s*[:：@]", re.I)
+SEPARATOR = re.compile(r"(?:[-_–—=•*]\s*){4,}")
+
+def video_description(text):
+    text = text or ""
+    # Strip known social footer instructions, not a mention of a platform
+    # in the actual video description.
+    match = SOCIAL_FOOTER.search(text)
+    if match:
+        text = text[:match.start()]
+    lines = []
+    for line in text.splitlines():
+        if SOCIAL_LINE.match(line):
+            continue
+        line = re.sub(r"https?://\S+|(?:^|\s)#[\w-]+", " ", line)
+        line = SEPARATOR.sub(" ", line).strip()
+        if not line or not re.search(r"[^\W\d_]", line):
+            continue
+        # Old translated descriptions may already have lost their newlines.
+        if re.fullmatch(r"(?:\s*(?:Instagram|Facebook|TikTok|LinkedIn|Twitter|YouTube|Threads|인스타그램|페이스북|틱톡|유튜브|링크드인|X)\s*[:：]?\s*)+", line, re.I):
+            continue
+        lines.append(line)
+    return re.sub(r"\s+", " ", " ".join(lines)).strip(" |–—-:：")
+
+def plain_key(text):
+    return re.sub(r"[\W_]+", "", (text or "").casefold())
+
+def review_video_title(row):
+    if row.get("sourceType") != "official" or row.get("type") != "video":
+        return None
+    original = row.get("titleOriginal", "")
+    key = plain_key(original)
+    brand = row.get("brand")
+    # Small, explicitly scoped idiom translations, not generated facts.
+    if brand == "YAMAHA" and "whathappensateicma" in key and "stayateicma" in key:
+        return "EICMA의 비하인드 스토리"
+    if brand == "DUCATI" and key in {"italiangraffiti", "italiangraffitishorts"}:
+        return "이탈리안 그래피티"
+    if brand == "KTM" and "weekendiscalling" in key and "enduro" in key and ("trail" in key or "range" in key):
+        return "주말엔 KTM 엔듀로 라이딩을!"
+    return None
+
+def apply_video_editorial(row):
+    if row.get("type") != "video":
+        return
+    reviewed = review_video_title(row)
+    if reviewed and row.get("titleKo") != reviewed:
+        row["titleKo"] = reviewed
+        row["translatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    original = video_description(row.get("summaryOriginal"))
+    current = row.get("summaryKo", "")
+    cleaned = video_description(current)
+    if not original:
+        # No meaningful description is available; do not manufacture one.
+        row.pop("summaryKo", None)
+    elif current and not cleaned:
+        row.pop("summaryKo", None)
+        row["translationStatus"] = "pending"
+    elif current and cleaned != current:
+        row["summaryKo"] = cleaned
+    if reviewed and not original:
+        row["translationStatus"] = "translated"
+        row["translationMethod"] = "reviewed"
+    if reviewed and original and not row.get("summaryKo"):
+        row["translationStatus"] = "pending"
+
+
 def apply_editorial(row):
+    apply_video_editorial(row)
     review = reviewed_release(row)
     if review:
         key, title, summary = review
@@ -106,6 +185,15 @@ def self_test():
     apply_editorial(row)
     assert row == snapshot
     assert reviewed_release({**row,"publishedAt":"2028-12-11"}) is None
+    assert video_description("Ride the new bike!\n-----\nFollow us on social media:\nInstagram: https://example.com") == "Ride the new bike!"
+    assert video_description("----------- 야마하 모터 유럽의 소셜 채널에 우리를 따라라 : Instagram : TikTok : Facebook : LinkedIn :") == ""
+    assert video_description("Instagram: https://example.com\nFacebook: https://example.com") == ""
+    assert video_description("A film about Instagram creators and motorcycling.") == "A film about Instagram creators and motorcycling."
+    video = {"type":"video","brand":"KTM","sourceType":"official","titleOriginal":"The weekend is calling. Time to hit the trails with our Enduro range.","summaryOriginal":"Follow us on Instagram: https://example.com","language":"en","titleKo":"주말은 호출됩니다.","summaryKo":"인스타그램:","translationStatus":"translated"}
+    apply_editorial(video)
+    assert video["titleKo"] == "주말엔 KTM 엔듀로 라이딩을!"
+    assert not video.get("summaryKo")
+    assert video["summaryOriginal"].startswith("Follow us")
     print("Editorial checks passed.")
 
 if __name__ == "__main__":
