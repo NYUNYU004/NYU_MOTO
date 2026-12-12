@@ -503,6 +503,12 @@ def apply_translation(rows,current,budget,reviewed):
     for row in rows:
         row["tags"] = [label for label,pattern in TAGS.items() if re.search(pattern,row["titleOriginal"],re.I)]
         apply_editorial(row)
+        # Retry old machine output with the updated glossary once, without
+        # dropping a usable translation solely because it predates this release.
+        if row.get("language")!="ko" and row.get("translationMethod")=="argos" and row.get("translationRevision")!="moto-2" and budget>0 and row.get("sport"):
+            row.pop("titleKo",None)
+            row.pop("summaryKo",None)
+            row["translationStatus"]="pending"
         summary = summary_input(row)
         fields = [("titleKo",title_input(row)),("summaryKo",summary)]
         missing = [(key,text) for key,text in fields if text and not (row.get(key) or "").strip()]
@@ -538,6 +544,7 @@ def apply_translation(rows,current,budget,reviewed):
         if missing or not row.get("translatedAt"):
             row["translationMethod"] = "original" if source=="ko" else "reviewed" if not needs_model else "argos"
             row["translatedAt"] = current
+            row["translationRevision"] = "moto-2"
 
 
 def main():
@@ -615,7 +622,7 @@ def main():
     race = [r for r in ordered if r.get("sport") and r["type"]=="video"][:1200]
     other = [r for r in ordered if not (r.get("sport") and r["type"]=="video")][:600]
     ordered = sorted(race+other,key=lambda r:r.get("publishedAt") or r["firstSeenAt"],reverse=True)
-    translation_order = sorted(ordered,key=lambda r:r["sourceType"]!="official")
+    translation_order = sorted(ordered,key=lambda r:(not bool(r.get("sport")), bool(r.get("titleKo")), r["sourceType"]!="official"))
     apply_translation(translation_order,now,args.translate_budget,read_json(ROOT/"reviewed-translations.json",{}))
 
     def public(row):

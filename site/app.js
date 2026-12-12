@@ -248,9 +248,7 @@ function videoSummary(item) {
   return cleaned && key(cleaned) !== titleKey ? '<p class="summary">'+escapeHtml(cleaned)+'</p>' : "";
 }
 function summary(item) {
-  const pending = ["pending","failed"].includes(item.translationStatus);
-  const status = pending ? '<p class="summary notice">'+(item.translationStatus === "failed" ? "한국어 번역 실패 · 자동 재시도 예정" : "한국어 번역 대기 중")+'</p>' : "";
-  return (item.summaryKo ? '<p class="summary">'+escapeHtml(item.summaryKo)+'</p>' : "") + status;
+  return item.summaryKo ? '<p class="summary">'+escapeHtml(item.summaryKo)+'</p>' : "";
 }
 function title(item) { return escapeHtml(item.titleKo || item.titleOriginal); }
 function dot(item) { return read.has(item.id) ? "" : '<span class="dot" aria-label="읽지 않음"></span>'; }

@@ -37,13 +37,14 @@ FOREIGN_GRAMMAR = re.compile(
     r"per\s+le|del\s+team|della\s+|delle\s+|e\s+20\d\d|"
     r"für\s+die|mit\s+dem|und\s+die|der\s+neue)\b", re.I)
 REPEATED = re.compile(r"(?i)(?<!\w)([가-힣]{2,}|[a-z]{3,})(?:\s+\1){2,}(?!\w)")
+BAD_MOTORSPORT = re.compile(r"루마니아어|빨간\s*불|레드\s*불\s*루마니|궁극적\s*인\s*을|ADV\s*야생|\b(?:get|gets|getting)\s*Harder\b|을\s*얻\s*Harder|다음\s*세대\s*Teaser|트랙\s*관리자|(?:^|\s)In\s+20\d{2}\s*,",re.I)
 HANGUL = re.compile(r"[가-힣]")
 JAPANESE = re.compile(r"[\u3040-\u30ff]")
 
 def poor_korean(text):
     """Reject obvious untranslated grammar/repetition, not brand names or acronyms."""
     return bool(text and (FOREIGN_GRAMMAR.search(text) or REPEATED.search(text)
-                          or JAPANESE.search(text) or not HANGUL.search(text)))
+                          or BAD_MOTORSPORT.search(text) or JAPANESE.search(text) or not HANGUL.search(text)))
 
 def reviewed_release(row):
     if row.get("brand") != "DUCATI" or row.get("type") != "article":
@@ -115,6 +116,16 @@ def review_video_title(row):
     original = row.get("titleOriginal", "")
     key = plain_key(original)
     brand = row.get("brand")
+    source = (row.get("source") or "").casefold()
+    if "romaniacs" in source:
+        if "trackmanagertoracer" in key and "santiagofreinademetz" in key and "2026" in key:
+            return "코스 관리자에서 레이서로 | Santiago Freinademetz의 Red Bull Romaniacs 2026"
+        if "advwild" in key and "romaniacs" in key and "2027" in key:
+            return "Red Bull Romaniacs 2027, 새로운 ADV WILD 클래스"
+        if "advultimategetsharder" in key and "romaniacs" in key and "2027" in key:
+            return "Red Bull Romaniacs 2027, 더욱 험난해진 ADV ULTIMATE"
+    if "hard enduro world championship" in source and key in {"thenextgenerationteaser","nextgenerationteaser"}:
+        return "차세대 라이더 티저"
     # Small, explicitly scoped idiom translations, not generated facts.
     if brand == "YAMAHA" and "whathappensateicma" in key and "stayateicma" in key:
         return "EICMA의 비하인드 스토리"
@@ -179,6 +190,10 @@ def review_file(path):
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 def self_test():
+    assert poor_korean("ADV 궁극적 인 을 얻 Harder | 빨간 불 루마니아어 2027")
+    assert poor_korean("다음 세대 Teaser")
+    assert not poor_korean("Red Bull Romaniacs 2027, 새로운 ADV WILD 클래스")
+    assert review_video_title({"type":"video","sourceType":"official","source":"Red Bull Romaniacs","titleOriginal":"ADV ULTIMATE gets harder | Red Bull Romaniacs 2027"}) == "Red Bull Romaniacs 2027, 더욱 험난해진 ADV ULTIMATE"
     assert poor_korean("Ducati는 the 2027 and 2028 시즌 공식 파트너입니다.")
     assert poor_korean("두카티 스포크 스포크 스포크 공개")
     assert not poor_korean("두카티, Panigale V4 R 공개")

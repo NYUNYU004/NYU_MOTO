@@ -33,8 +33,60 @@ GLOSSARY = {
     "Behind the Scenes": "비하인드 스토리",
     "Mr. Accidental Expert": "Mr. Accidental Expert",
 }
+GLOSSARY.update({
+  "Red Bull Romaniacs": "Red Bull Romaniacs",
+  "Romaniacs": "Romaniacs",
+  "Red Bull Erzbergrodeo": "Red Bull Erzbergrodeo",
+  "Erzbergrodeo": "Erzbergrodeo",
+  "FIM Hard Enduro World Championship": "FIM 하드 엔듀로 월드 챔피언십",
+  "Hard Enduro World Championship": "하드 엔듀로 월드 챔피언십",
+  "Hard Enduro": "하드 엔듀로",
+  "Red Bull": "Red Bull",
+  "MotoGP": "MotoGP",
+  "Moto2": "Moto2",
+  "Moto3": "Moto3",
+  "WorldSBK": "WorldSBK",
+  "HEWC": "HEWC",
+  "ADV ULTIMATE": "ADV ULTIMATE",
+  "ADV WILD": "ADV WILD",
+  "ADV": "ADV",
+  "Santiago Freinademetz": "Santiago Freinademetz",
+  "Martin Freinademetz": "Martin Freinademetz",
+  "Manuel Lettenbichler": "Manuel Lettenbichler",
+  "Billy Bolt": "Billy Bolt",
+  "Graham Jarvis": "Graham Jarvis",
+  "Mario Roman": "Mario Roman",
+  "Marc Marquez": "Marc Marquez",
+  "Marc Márquez": "Marc Márquez",
+  "Pedro Acosta": "Pedro Acosta",
+  "Remy Gardner": "Remy Gardner",
+  "KTM": "KTM",
+  "Ducati": "두카티",
+  "BMW Motorrad": "BMW 모토라드",
+  "Desmosedici GP": "Desmosedici GP",
+  "RC16": "RC16",
+  "RS-GP": "RS-GP",
+  "Race Highlights": "경기 하이라이트",
+  "Onboard": "온보드",
+  "POV": "POV",
+  "Helmet Cam": "헬멧캠",
+  "Teaser": "티저",
+  "Qualifying": "예선",
+  "Sprint": "스프린트",
+  "Paddock": "패독",
+  "Podium": "포디엄",
+  "Overtakes": "추월",
+  "Off-road": "오프로드",
+  "Factory Racing": "Factory Racing",
+  "Track Manager": "코스 관리자",
+  "Racer": "레이서",
+  "Next Generation": "차세대",
+  "Silver Kings": "Silver Kings",
+  "Wildwood Rock Extreme": "Wildwood Rock Extreme",
+  "Leatt LIVEmaniacs": "Leatt LIVEmaniacs"
+})
 LOCKED = re.compile(
-    "|".join(re.escape(x) for x in sorted(GLOSSARY, key=len, reverse=True))
+    r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(x) for x in sorted(GLOSSARY, key=len, reverse=True)) + r")(?![A-Za-z0-9])"
     + r"|(?<!\w)[A-Z]{1,6}[- ]?\d{2,4}[A-Z]{0,4}(?!\w)", re.I
 )
 MARKER = re.compile(r"\[\s*(87\d{2})\s*\]")
@@ -144,8 +196,7 @@ class LocalTranslator:
         if not out or poor_korean(out):
             candidate = translate_value(text)
             # The second pass must keep literal model identifiers intact.
-            literal_terms = [m.group() for m in LOCKED.finditer(text)
-                             if glossary.get(m.group().casefold(), m.group()) == m.group()]
+            literal_terms = list(protected.values())
             if all(term.casefold() in candidate.casefold() for term in literal_terms) and not poor_korean(candidate):
                 out = candidate
         if not out or poor_korean(out):
