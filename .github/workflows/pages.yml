@@ -32,17 +32,14 @@ jobs:
         with:
           ref: main
       - uses: actions/setup-python@v6
-        if: github.event_name != 'push'
         with:
           python-version: '3.12'
           cache: pip
       - uses: actions/cache@v4
-        if: github.event_name != 'push'
         with:
           path: .model-cache
           key: nyu-argos-v2-${{ runner.os }}
       - uses: actions/cache/restore@v4
-        if: github.event_name != 'push'
         with:
           path: site/data/feed.json
           key: nyu-feed-${{ github.run_id }}-${{ github.run_attempt }}
@@ -57,14 +54,13 @@ jobs:
           fi
           sha256sum site/data/feed.json site/data/rankings.json > "$RUNNER_TEMP/feed.sha"
       - name: 공식 출처 수집 및 한국어 번역
-        if: github.event_name != 'push'
         env:
           OPENBLAS_NUM_THREADS: '1'
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           SCHEDULE_TRIGGER: ${{ github.event.schedule }}
         run: |
           python -m pip install -r requirements.txt
-          if [[ "$SCHEDULE_TRIGGER" == '27,57 * * * *' || "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
+          if [[ "$SCHEDULE_TRIGGER" == '27,57 * * * *' || "$GITHUB_EVENT_NAME" == 'workflow_dispatch' || "$GITHUB_EVENT_NAME" == 'push' ]]; then
             python scripts/collect.py --full --stats
           else
             python scripts/collect.py

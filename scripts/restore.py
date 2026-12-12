@@ -9,7 +9,7 @@ destination = Path("site/data/feed.json")
 try:
     data = json.loads(source.read_text(encoding="utf-8"))
     local = json.loads(destination.read_text(encoding="utf-8"))
-    valid = (data["schema"] == 1 and len(data["items"]) <= 600 and
+    valid = (data["schema"] == 1 and len(data["items"]) <= 1800 and
              all(urlsplit(row["url"]).scheme == "https" and row["id"] for row in data["items"]) and
              isinstance(data["sources"],list))
     if valid and len(data["items"]) >= 2 and data["updatedAt"] >= local["updatedAt"]:

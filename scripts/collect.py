@@ -389,6 +389,43 @@ def import_articles(src,current,existing):
     return rows
 
 
+def google_news(src,current,existing):
+    # RSS provides headline, publisher, timestamp and Google News redirect.
+    # Do not scrape the search UI, decode opaque tokens or invent summaries.
+    raw,final = fetch(src["url"])
+    root = ET.fromstring(raw)
+    rows = []
+    for node in root.findall("./channel/item"):
+        publisher = node.find("source")
+        name = clean(publisher.text if publisher is not None else "")
+        title = clean(node.findtext("title"))
+        if name and title.endswith(" - "+name):
+            title = title[:-len(name)-3].strip()
+        link = web_url(node.findtext("link"),final)
+        if not title or not name or not link or urlsplit(link).hostname!="news.google.com":
+            continue
+        published = date_value([node.findtext("pubDate") or ""],src["language"])
+        if not published:
+            continue
+        row = base_row(src,link,"article",current)
+        # The RSS edition is not proof of the publisher's country. Use
+        # explicit Korean publisher domains when available; otherwise retain
+        # the edition as a discovery label, not a verified nationality.
+        publisher_url = web_url(publisher.get("url") if publisher is not None else "")
+        host = urlsplit(publisher_url or "").hostname or ""
+        if host.endswith(".kr"):
+            row["region"]="kr"
+        row.update(id=hashlib.sha256(identity(link).encode()).hexdigest()[:24],
+                   source=name,titleOriginal=short(title,270),summaryOriginal="",
+                   publishedAt=published,image=None,newsSearch=True,
+                   publisherUrl=publisher_url,checkedAt=current)
+        if classify(row,src):
+            rows.append(row)
+        if len(rows)>=src.get("limit",15):
+            break
+    return rows
+
+
 def collect_source(src,current,existing):
     try:
         if src.get("status") == "pending":
@@ -397,6 +434,7 @@ def collect_source(src,current,existing):
         if is_video and not os.environ.get("YOUTUBE_API_KEY"):
             return [],"key_required"
         entries = (video_feed(src,current) if is_video
+                   else google_news(src,current,existing) if src.get("newsSearch")
                    else import_articles(src,current,existing))
         print(src["id"],len(entries),flush=True)
         return entries,"ok" if entries else "empty"

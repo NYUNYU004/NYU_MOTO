@@ -271,5 +271,115 @@
     "videoLimit": 50,
     "pages": 4,
     "includeVideo": "Erzberg|Romaniacs|Hard Enduro|HEWC|Enduro"
+  },
+  {
+    "id": "news-gp-kr",
+    "name": "MotoGP · 국내 뉴스 검색",
+    "sport": "motogp",
+    "region": "kr",
+    "language": "ko",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22MotoGP%22%20OR%20%22Moto2%22%20OR%20%22Moto3%22%20OR%20%22%EB%AA%A8%ED%86%A0GP%22)%20when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako",
+    "limit": 15
+  },
+  {
+    "id": "news-gp-global",
+    "name": "MotoGP · 국외 뉴스 검색",
+    "sport": "motogp",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22MotoGP%22%20OR%20%22Moto2%22%20OR%20%22Moto3%22)%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
+    "limit": 15
+  },
+  {
+    "id": "news-enduro-kr",
+    "name": "하드 엔듀로 · 국내 뉴스 검색",
+    "sport": "enduro",
+    "region": "kr",
+    "language": "ko",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22Hard%20Enduro%22%20OR%20%22HEWC%22%20OR%20%22Erzbergrodeo%22%20OR%20%22Romaniacs%22%20OR%20%22%ED%95%98%EB%93%9C%20%EC%97%94%EB%93%80%EB%A1%9C%22)%20when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako",
+    "limit": 15
+  },
+  {
+    "id": "news-enduro-global",
+    "name": "하드 엔듀로 · 국외 뉴스 검색",
+    "sport": "enduro",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22Hard%20Enduro%22%20OR%20%22HEWC%22%20OR%20%22Erzbergrodeo%22%20OR%20%22Romaniacs%22)%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
+    "limit": 15
+  },
+  {
+    "id": "news-ktm-kr",
+    "name": "KTM · 국내 뉴스 검색",
+    "brand": "KTM",
+    "region": "kr",
+    "language": "ko",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22KTM%22%20(motorcycle%20OR%20enduro%20OR%20motocross%20OR%20%EB%AA%A8%ED%84%B0%EC%82%AC%EC%9D%B4%ED%81%B4%20OR%20%EB%B0%94%EC%9D%B4%ED%81%AC))%20when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako",
+    "limit": 15
+  },
+  {
+    "id": "news-ktm-global",
+    "name": "KTM · 국외 뉴스 검색",
+    "brand": "KTM",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22KTM%22%20(motorcycle%20OR%20enduro%20OR%20motocross%20OR%20%EB%AA%A8%ED%84%B0%EC%82%AC%EC%9D%B4%ED%81%B4%20OR%20%EB%B0%94%EC%9D%B4%ED%81%AC))%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
+    "limit": 15
+  },
+  {
+    "id": "news-ducati-kr",
+    "name": "DUCATI · 국내 뉴스 검색",
+    "brand": "DUCATI",
+    "region": "kr",
+    "language": "ko",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22Ducati%22%20OR%20%22%EB%91%90%EC%B9%B4%ED%8B%B0%22)%20when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako",
+    "limit": 15
+  },
+  {
+    "id": "news-ducati-global",
+    "name": "DUCATI · 국외 뉴스 검색",
+    "brand": "DUCATI",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22Ducati%22%20OR%20%22%EB%91%90%EC%B9%B4%ED%8B%B0%22)%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
+    "limit": 15
+  },
+  {
+    "id": "news-bmw-kr",
+    "name": "BMW Motorrad · 국내 뉴스 검색",
+    "brand": "BMW",
+    "region": "kr",
+    "language": "ko",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22BMW%20Motorrad%22%20OR%20%22BMW%20%EB%AA%A8%ED%86%A0%EB%9D%BC%EB%93%9C%22)%20when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako",
+    "limit": 15
+  },
+  {
+    "id": "news-bmw-global",
+    "name": "BMW Motorrad · 국외 뉴스 검색",
+    "brand": "BMW",
+    "region": "global",
+    "language": "en",
+    "type": "media",
+    "newsSearch": true,
+    "url": "https://news.google.com/rss/search?q=(%22BMW%20Motorrad%22%20OR%20%22BMW%20%EB%AA%A8%ED%86%A0%EB%9D%BC%EB%93%9C%22)%20when%3A30d&hl=en-US&gl=US&ceid=US%3Aen",
+    "limit": 15
   }
 ]
