@@ -86,7 +86,12 @@ def video_description(text):
     # in the actual video description.
     match = SOCIAL_FOOTER.search(text)
     if match:
-        text = text[:match.start()]
+        prefix = text[:match.start()]
+        # Remove the footer heading after its separator, not editorial text.
+        separators = list(SEPARATOR.finditer(prefix))
+        if separators and not re.search(r"[.!?。！？\n]", prefix[separators[-1].end():]):
+            prefix = prefix[:separators[-1].start()]
+        text = prefix
     lines = []
     for line in text.splitlines():
         if SOCIAL_LINE.match(line):
@@ -188,6 +193,8 @@ def self_test():
     assert video_description("Ride the new bike!\n-----\nFollow us on social media:\nInstagram: https://example.com") == "Ride the new bike!"
     assert video_description("----------- 야마하 모터 유럽의 소셜 채널에 우리를 따라라 : Instagram : TikTok : Facebook : LinkedIn :") == ""
     assert video_description("Instagram: https://example.com\nFacebook: https://example.com") == ""
+    assert video_description("신형 바이크를 공개합니다. -------- 야마하 모터 유럽의 소셜 채널에 우리를 따라라 : Instagram :") == "신형 바이크를 공개합니다."
+    assert video_description("New bike.\n-----\nActual specifications. Follow us on Instagram: https://example.com") == "New bike. Actual specifications."
     assert video_description("A film about Instagram creators and motorcycling.") == "A film about Instagram creators and motorcycling."
     video = {"type":"video","brand":"KTM","sourceType":"official","titleOriginal":"The weekend is calling. Time to hit the trails with our Enduro range.","summaryOriginal":"Follow us on Instagram: https://example.com","language":"en","titleKo":"주말은 호출됩니다.","summaryKo":"인스타그램:","translationStatus":"translated"}
     apply_editorial(video)
