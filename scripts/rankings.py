@@ -51,12 +51,14 @@ def hewc_standings():
         fields=[x.get_text(" ",strip=True).lower() for x in header.select("th")] if header else []
         if not all(x in fields for x in ("pos","rider","total")):
             continue
+        pi,ri,ti=(fields.index(x) for x in ("pos","rider","total"))
+        ni=fields.index("#") if "#" in fields else None
         rows=[]
         for tr in table.select("tr"):
             cells=[x.get_text(" ",strip=True) for x in tr.select("td")]
-            if len(cells)<5 or not cells[0].isdigit() or not cells[4].isdigit():
+            if len(cells)<=max(pi,ri,ti) or not cells[pi].isdigit() or not cells[ti].isdigit():
                 continue
-            rows.append({"rank":int(cells[0]),"rider":cells[2],"points":int(cells[4]),"bike":""})
+            rows.append({"rank":int(cells[pi]),"rider":cells[ri],"points":int(cells[ti]),"number":cells[ni] if ni is not None and ni<len(cells) else "", "bike":""})
         if len(rows)>=5 and rows[0]["rank"]==1 and all(r["rank"]==i for i,r in enumerate(rows,1)):
             break
     else:
@@ -71,9 +73,11 @@ def hewc_standings():
         for table in rs.select("table"):
             th=table.find("tr")
             cols=[x.get_text(" ",strip=True).lower() for x in th.select("th")] if th else []
-            if "rider" not in cols or "bike" not in cols:
+            rider_col=next((x for x in ("rider","name","driver","competitor") if x in cols),None)
+            bike_col=next((x for x in ("bike","motorcycle","machine","manufacturer","make","brand") if x in cols),None)
+            if not rider_col or not bike_col:
                 continue
-            ri,bi=cols.index("rider"),cols.index("bike")
+            ri,bi=cols.index(rider_col),cols.index(bike_col)
             for tr in table.select("tr"):
                 cells=[x.get_text(" ",strip=True) for x in tr.select("td")]
                 if len(cells)>max(ri,bi) and cells[bi] and cells[ri]:
@@ -104,8 +108,14 @@ def main():
     try:
         hewc=hewc_standings()
         previous=data.get("hewc",{})
-        if previous.get("season")==hewc["season"] and previous.get("final") and not hewc["final"]:
+        if previous.get("season",0)>hewc["season"] or (previous.get("season")==hewc["season"] and previous.get("final") and not hewc["final"]):
             raise ValueError("Refusing older non-final standings")
+        if previous.get("season")==hewc["season"]:
+            old={r["rider"]:r for r in previous.get("rows",[])}
+            for row in hewc["rows"]:
+                prior=old.get(row["rider"],{})
+                if not row["bike"] and prior.get("bike"):
+                    row["bike"]=prior["bike"]
         data["hewc"]=hewc
         print("HEWC standings",len(hewc["rows"]),flush=True)
     except Exception as e:
