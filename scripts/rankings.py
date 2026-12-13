@@ -115,18 +115,34 @@ def race_results(url, sport, year, label=""):
     response.raise_for_status()
     soup=BeautifulSoup(response.text,"html.parser")
     page=soup.get_text(" ",strip=True)
+    from urllib.parse import urlsplit,parse_qs
+    parts=urlsplit(url)
     if sport=="motogp":
         if not re.search(r"MotoGP[™\s]*\s*RAC\s+Classification\s+"+str(year),page,re.I):
             raise ValueError("Not the requested MotoGP race classification")
     elif not re.search(r"\b"+str(year)+r"\s+Championship\b",page,re.I):
         raise ValueError("HEWC season not confirmed")
+    if sport=="hewc":
+        slug=parse_qs(parts.query).get("list",[""])[0]
+        events={"alestrem":(1,"24MX Alestrem Hard Enduro"),"lagares":(2,"Extreme XL Lagares"),"silver-kings":(3,"Silver Kings Hard Enduro"),"forza-orza":(4,"Forza Orza"),"abestone":(5,"Abestone Hard Enduro"),"roof-of-africa":(6,"Roof of Africa"),"sea-to-sky":(7,"Sea To Sky"),"hixpania":(8,"24MX Hixpania Hard Enduro")}
+        event=next((k for k in events if slug.startswith(k+"-")),None)
+        if not event: raise ValueError("Unidentified HEWC event")
+        round_no,event_name=events[event] if year==2026 else (0,events[event][1])
+        session=slug[len(event)+1:].replace("-"," ").title()
+        if not session: raise ValueError("Unidentified session")
+        title=event_name+" · "+session
+    else:
+        round_no=0
+        title=next((x.get_text(" ",strip=True) for x in soup.select("h1,h2") if "grand prix" in x.get_text(" ",strip=True).lower()),label)
+        if not title: raise ValueError("Unidentified GP")
+        title+=" · 본선"
     for table in soup.select("table"):
         for tr in table.select("tr"):
             cols=[c.get_text(" ",strip=True).lower().rstrip(".") for c in tr.find_all("th",recursive=False)]
             def col(*names): return next((i for i,v in enumerate(cols) if v in names),None)
             ri=col("rider","name"); pi=col("pos","position","rank"); bi=col("bike","motorcycle","manufacturer","make")
             ti=col("time/gap","race time","total time","time"); gi=col("gap"); si=col("points","pts")
-            if ri is not None and pi is not None and ti is not None: break
+            if ri is not None and pi is not None and ti is not None and bi is not None: break
         else: continue
         rows=[]
         for tr in table.select("tr"):
@@ -137,8 +153,9 @@ def race_results(url, sport, year, label=""):
             rider=re.sub(r"^\s*\d+\s*[-–.]?\s*","",val(ri)).strip()
             rows.append({"rank":int(rank),"rider":rider,"bike":val(bi),"points":val(si) or None,"time":val(ti),"gap":val(gi)})
         if len(rows)>=3 and rows[0]["rank"]==1 and len({r["rank"] for r in rows})==len(rows):
-            title=label or next((x.get_text(" ",strip=True) for x in soup.select("h1") if x.get_text(strip=True)),"최근 공식 경기")
-            return {"id":url,"source":url,"season":year,"name":title,"updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
+            date_match=re.search(r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*"+str(year),page,re.I) if sport=="motogp" else None
+            date=datetime.strptime(date_match.group(0),"%B %d, %Y").date().isoformat() if date_match else ""
+            return {"id":url,"source":url,"season":year,"name":title,"round":round_no,"date":date,"verifiedRace":True,"updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
     raise ValueError("Official race table not found")
 
 def collect_race_results(data,year):
@@ -147,13 +164,13 @@ def collect_race_results(data,year):
     # Only published classification pages, not practice, tests or future events.
     gp="https://stats.motogp.com/en/gp-results"
     he="https://fim-hardenduro.com/results"
-    jobs=[("motogp",gp,year,"")]
+    jobs=[]
     if year==2026:
         jobs += [("motogp",f"{gp}/2026/{code}/MotoGP/RAC/Classification",2026,label)
                  for code,label in [("VAL","Valencia"),("POR","Portugal"),("ARA","Aragon"),("AUT","Austria"),("GER","Germany"),("NED","Netherlands")]]
         jobs += [("hewc",he+"?list="+slug,2026,label) for slug,label in [
             ("alestrem-main","Alestrem · Main"),("lagares-main","Lagares · Main"),
-            ("abestone-main","Abestone · Main"),("forza-orza-main-gold","Forza Orza · Gold Main")]]
+            ("abestone-main","Abestone · Main"),("forza-orza-main-gold","Forza Orza · Gold Main"),("silver-kings-prologue","Silver Kings"),("lagares-prologue","Lagares"),("alestrem-prologue","Alestrem"),("abestone-sprint","Abestone"),("forza-orza-sprint-gold","Forza Orza")]]
     # Discover linked official completed result pages for subsequent rounds.
     for sport,root in (("motogp",gp),("hewc",he)):
         try:
@@ -166,7 +183,7 @@ def collect_race_results(data,year):
                     if parts.hostname!="stats.motogp.com" or not re.fullmatch(r"/en/gp-results/"+str(year)+r"/[^/]+/MotoGP/RAC/Classification/?",parts.path): continue
                 else:
                     if parts.hostname!="fim-hardenduro.com" or parts.path.rstrip("/")!="/results" or not re.fullmatch(r"list=[a-zA-Z0-9_-]+",parts.query): continue
-                    if not re.search(r"main|mountain|final",parts.query,re.I): continue
+                    if not re.search(r"main|mountain|final|overall|prologue|sprint|time-trial",parts.query,re.I): continue
                 jobs.append((sport,url,year,""))
         except requests.RequestException: pass
     unique={j[1]:j for j in reversed(jobs)}
@@ -180,10 +197,10 @@ def collect_race_results(data,year):
     with ThreadPoolExecutor(max_workers=5) as pool:
         results=list(pool.map(fetch,list(unique.values())[:48]))
     for sport in ("motogp","hewc"):
-        old={r["id"]:r for r in previous.get(sport,[]) if r.get("season")==year}
+        old={r["id"]:r for r in previous.get(sport,[]) if r.get("verifiedRace")}
         for kind,record in results:
             if kind==sport and record: old[record["id"]]=record
-        previous[sport]=list(old.values())
+        previous[sport]=sorted(old.values(),key=lambda r:(r["season"],r.get("date",""),r.get("round",0),int("main" in r["name"].lower() or "overall" in r["name"].lower())),reverse=True)
         print("Race results",sport,len(old),flush=True)
     data["raceResults"]=previous
 

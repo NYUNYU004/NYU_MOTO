@@ -284,6 +284,7 @@ function section(label,symbol,entries,extra="",more="",preview=entries.length) {
 let rankings={};
 let rankMode='season';
 const selectedRace={};
+const selectedRaceSeason={};
 let rankingPollBusy=false;
 async function pollRankings(){
   if(document.hidden||rankingPollBusy)return;
@@ -333,7 +334,10 @@ function raceRankings(){
   const official=gp?"https://stats.motogp.com/en/world-standing":"https://fim-hardenduro.com/standings";
   const resultUrl=gp?"https://stats.motogp.com/en/gp-results":"https://fim-hardenduro.com/results";
   const data=rankings[gp?"riders":"hewc"];
-  const races=(rankings.raceResults?.[sport]||[]).filter(r=>r.rows?.length);
+  const allRaces=(rankings.raceResults?.[sport]||[]).filter(r=>r.verifiedRace&&r.rows?.length);
+  const seasons=[...new Set(allRaces.map(r=>r.season))].sort((a,b)=>b-a);
+  const season=seasons.includes(selectedRaceSeason[sport])?selectedRaceSeason[sport]:seasons[0];
+  const races=allRaces.filter(r=>r.season===season);
   const selected=races.find(r=>r.id===selectedRace[sport])||races[0];
   const active=rankMode==="race"?selected:data;
   const rows=rankMode==="live"?[]:active?.rows||[];
@@ -344,7 +348,8 @@ function raceRankings(){
     body=livePanel();
   }else{
     if(rankMode==="race"&&races.length){
-      body+='<label class="race-select">경기 선택 <select data-race-select>'+races.map(r=>'<option value="'+escapeHtml(r.id)+'"'+(r.id===selected?.id?" selected":"")+'>'+escapeHtml(r.season+" · "+r.name)+'</option>').join("")+'</select></label>';
+      body+='<label class="race-select">시즌 선택 <select data-race-season>'+seasons.map(y=>'<option value="'+y+'"'+(y===season?" selected":"")+'>'+y+' 시즌</option>').join("")+'</select></label>';
+      body+='<label class="race-select">경기 선택 <select data-race-select>'+races.map(r=>'<option value="'+escapeHtml(r.id)+'"'+(r.id===selected?.id?" selected":"")+'>'+escapeHtml((r.round?"R"+r.round+" · ":"")+r.name)+'</option>').join("")+'</select></label>';
     }
     if(rows.length){
       body+='<p class="rank-note">'+escapeHtml(active.season)+' 시즌 · '+(rankMode==="race"?"공식 경기 결과":active.final?"최종 순위":"공식 집계")+' · '+escapeHtml(new Date(active.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p>'+rankTable(rows,true,true,rankMode==="race");
@@ -356,8 +361,9 @@ function raceRankings(){
   return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'<span data-rank-heading data-prefix="'+prefix+'" data-total="'+rows.length+'">'+(rankMode==="live"?"공식 라이브":prefix+(rows.length?" TOP "+Math.min(5,rows.length):""))+'</span></h2></div>'+tabs+body+'</section>';
 }
 document.addEventListener("change",event=>{
-  if(!event.target.matches("[data-race-select]"))return;
-  selectedRace[filter.brand==="motogp"?"motogp":"hewc"]=event.target.value;
+  if(!event.target.matches("[data-race-select],[data-race-season]"))return;
+  const sport=filter.brand==="motogp"?"motogp":"hewc";
+  if(event.target.matches("[data-race-season]")){selectedRaceSeason[sport]=Number(event.target.value);delete selectedRace[sport];}else selectedRace[sport]=event.target.value;
   const panel=document.querySelector(".race-ranking");if(panel)panel.outerHTML=raceRankings();
 });
 function home(list) {
