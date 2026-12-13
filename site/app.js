@@ -300,7 +300,7 @@ async function pollRankings(){
     const open=panel.querySelector('[data-action="rank-more"]')?.getAttribute("aria-expanded")==="true";
     const makerOpen=panel.querySelector(".rank-expand")?.open;
     panel.outerHTML=raceRankings();
-    const live=document.querySelector(".race-live");if(live)live.outerHTML=livePanel();
+    const live=document.querySelector(".race-live");if(live){const wasOpen=live.querySelector("details")?.open;live.outerHTML=livePanel();const details=document.querySelector(".race-live details");if(details&&wasOpen!==undefined)details.open=wasOpen;}
     const replacement=document.querySelector(".race-ranking");
     if(open)replacement?.querySelector('[data-action="rank-more"]')?.click();
     if(makerOpen&&replacement?.querySelector(".rank-expand"))replacement.querySelector(".rank-expand").open=true;
@@ -317,10 +317,14 @@ function livePanel(){
   const gp=filter.brand==="motogp";
   const data=rankings[gp?"riders":"hewc"];
   const now=new Date();
-  const closed=Boolean(data?.final && Number(data.season)===now.getUTCFullYear());
+  // The 2026 championship finales have concluded. This is not a live feed.
+  const end=gp?Date.UTC(2026,10,30):Date.UTC(2026,9,26);
+  const closed=now.getTime()>=end&&now.getUTCFullYear()===2026;
   const url=gp?"https://www.motogp.com/en/timingpass/about":"https://fim-hardenduro.com/results";
-  return '<section class="section race-live"><div class="section-head"><h2><span class="live-indicator" aria-hidden="true"></span>LIVE 경기 순위</h2><a class="more" href="'+url+'" target="_blank" rel="noopener">공식 '+(gp?"라이브":"경기 결과")+' ↗</a></div><p class="rank-note">'+(closed?"현재 진행 중인 시즌 경기가 없습니다.":"실시간 경기 상태 확인 불가 · 공식 사이트에서 확인해 주세요.")+'</p><p class="live-caption">무료 실시간 순위 데이터 미연동</p></section>';
+  const status=closed?"현재 진행 중인 시즌 경기가 없습니다.":"실시간 경기 상태 확인 불가";
+  return '<section class="section race-live"><details class="live-details"'+(mobileView.matches?"":" open")+'><summary><span class="live-title"><span class="live-indicator" aria-hidden="true"></span>LIVE 경기 순위</span><span class="live-status">'+status+'</span></summary><div class="live-body"><p class="live-caption">무료 실시간 순위 데이터 미연동 · 공식 기록 페이지에서 확인</p><a class="more" href="'+url+'" target="_blank" rel="noopener">공식 '+(gp?"라이브":"경기 결과")+' ↗</a></div></details></section>';
 }
+function raceRankPanels(){return '<div class="race-rank-panels">'+raceRankings()+livePanel()+'</div>';}
 function raceRankings() {
   const gp=filter.brand==="motogp";
   const official=gp?"https://stats.motogp.com/en/world-standing":"https://fim-hardenduro.com/standings";
@@ -329,7 +333,7 @@ function raceRankings() {
   const makers=gp?rankings.constructors:null;
   const detail=(label,body)=>'<details class="rank-expand"><summary>'+label+'</summary>'+body+'</details>';
   const blocks=rows.length?'<p class="rank-note">'+escapeHtml(data.season)+' 시즌 · '+(data.final?"최종 순위":"공식 집계")+' · '+escapeHtml(new Date(data.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}))+' 확인</p>'+rankTable(rows,true,true):'<p class="rank-note">공식 순위 수집 확인 필요</p>';
-  return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'<span data-rank-heading data-total="'+rows.length+'">공식 랭킹'+(rows.length?' TOP '+Math.min(5,rows.length):'')+'</span></h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 공식 경기 결과에서 확인된 제조사만 표시</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>공식 집계 자동 갱신 · 경기 중 실시간 순위 아님</span></div></section>';
+  return '<section class="section race-ranking"><div class="section-head"><h2>'+icon("bolt")+'<span data-rank-heading data-total="'+rows.length+'">공식 랭킹'+(rows.length?' TOP '+Math.min(5,rows.length):'')+'</span></h2></div>'+blocks+(makers?.rows?.length?detail("제조사 랭킹",rankTable(makers.rows,false)):"")+(!gp&&rows.length?'<p class="rank-note">바이크: 확인된 2026 공식 경기 기록 기준 (시즌 전체 탑승 정보 아님)</p>':"")+'<div class="rank-links"><a href="'+official+'">공식 전체 순위 ↗</a>'+(gp?'<a href="https://stats.motogp.com/en/gp-results">최근 경기 결과 ↗</a>':'<a href="https://fim-hardenduro.com/results">공식 경기 결과 ↗</a>')+'<span>공식 집계 자동 갱신 · 경기 중 실시간 순위 아님</span></div></section>';
 }
 function home(list) {
   const small=mobileView.matches;
@@ -355,7 +359,7 @@ function home(list) {
     const sort=$("#sort").value;
     const news=sort==="notable"?[...articles].sort(byImportance):byNews;
     const clips=sort==="notable"||sort==="popular"?[...videos].sort(byPopularity):byVideo;
-    return (filter.brand==="racing"?"":livePanel()+raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
+    return (filter.brand==="racing"?"":raceRankPanels())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
   }
   const official=articles.filter(i=>i.sourceType==="official").sort(newest);
   const scored=[...(official.length?official:articles)].sort(byImportance);
@@ -388,7 +392,7 @@ function render() {
   list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
   const shown = list.slice(0,limit);
   const empty = page === "saved" && !bookmarks.size ? "저장한 소식이 없습니다." : "조건에 맞는 소식이 없습니다.";
-  if (!shown.length && page==="home" && ["enduro","motogp"].includes(filter.brand)) $("#content").innerHTML=livePanel()+raceRankings()+'<p class="empty">수집된 콘텐츠가 없습니다.</p>';
+  if (!shown.length && page==="home" && ["enduro","motogp"].includes(filter.brand)) $("#content").innerHTML=raceRankPanels()+'<p class="empty">수집된 콘텐츠가 없습니다.</p>';
   else if (!shown.length) $("#content").innerHTML = '<p class="empty">'+empty+'</p>';
   else if (page === "home") $("#content").innerHTML = home(list);
   else {

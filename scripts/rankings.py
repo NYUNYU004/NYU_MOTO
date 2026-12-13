@@ -68,36 +68,43 @@ def hewc_standings():
     # Reject known incomplete 2026 snapshots when explicitly labelled final.
     if int(season.group(1))==2026 and final and rows[0]["points"]<223:
         raise ValueError("Incomplete 2026 final standings snapshot")
-    # A race result is evidence of the bike at that race, not a season-long assignment.
-    try:
-        result_url="https://fim-hardenduro.com/results?list=abestone-main"
-        result=requests.get(result_url,timeout=(5,15),headers={"User-Agent":"NYUMOTOFeed/1.0"})
-        result.raise_for_status()
-        rs=BeautifulSoup(result.text,"html.parser")
-        bikes={}
-        for table in rs.select("table"):
-            th=table.find("tr")
-            cols=[x.get_text(" ",strip=True).lower() for x in th.select("th")] if th else []
-            rider_col=next((x for x in ("rider","name","driver","competitor") if x in cols),None)
-            bike_col=next((x for x in ("bike","motorcycle","machine","manufacturer","make","brand") if x in cols),None)
-            bib_col=next((x for x in ("bib","#","number","no") if x in cols),None)
-            if not rider_col or not bike_col:
+    # Match names independent of comma order and punctuation, including bib prefixes.
+    import unicodedata
+    def name_key(value):
+        value=re.sub(r"^\s*\d+\s*[-–.]?\s*","",value)
+        value=unicodedata.normalize("NFKD",value.casefold())
+        return " ".join(sorted(re.findall(r"[a-z]+",value)))
+    bikes={}
+    sources=["https://fim-hardenduro.com/results?list=abestone-main",
+             "https://fim-hardenduro.com/results?list=abestone-sprint",
+             "https://fim-hardenduro.com/results?list=lagares-main"]
+    # These explicitly identified historical result lists are only used for 2026.
+    if int(season.group(1))==2026:
+        for url in sources:
+            try:
+                result=requests.get(url,timeout=(5,10),headers={"User-Agent":"NYUMOTOFeed/1.0","Cache-Control":"no-cache"})
+                result.raise_for_status()
+                rs=BeautifulSoup(result.text,"html.parser")
+                if not re.search(r"\b2026\s+Championship\b",rs.get_text(" ",strip=True),re.I):
+                    continue
+                for table in rs.select("table"):
+                    for th in table.select("tr"):
+                        cols=[x.get_text(" ",strip=True).lower() for x in th.find_all("th",recursive=False)]
+                        ri=next((i for i,x in enumerate(cols) if x in ("rider","name","driver","competitor")),None)
+                        bi=next((i for i,x in enumerate(cols) if x in ("bike","motorcycle","machine","manufacturer","make","brand")),None)
+                        if ri is not None and bi is not None: break
+                    else: continue
+                    for tr in table.select("tr"):
+                        cells=[x.get_text(" ",strip=True) for x in tr.find_all("td",recursive=False)]
+                        if len(cells)>max(ri,bi) and cells[bi] and cells[ri] and cells[bi] not in ("—","-"):
+                            key=name_key(cells[ri])
+                            if key: bikes.setdefault(key,{}).setdefault(cells[bi],url)
+            except (requests.RequestException,ValueError):
                 continue
-            ri,bi=cols.index(rider_col),cols.index(bike_col)
-            for tr in table.select("tr"):
-                cells=[x.get_text(" ",strip=True) for x in tr.select("td")]
-                if len(cells)>max(ri,bi) and cells[bi] and cells[ri]:
-                    key=re.sub(r"[\W_]+","",cells[ri].casefold())
-                    bikes.setdefault(key,set()).add(cells[bi])
-                    if bib_col and len(cells)>cols.index(bib_col):
-                        bikes.setdefault("bib:"+cells[cols.index(bib_col)].strip(),set()).add(cells[bi])
         for row in rows:
-            key=re.sub(r"[\W_]+","",row["rider"].casefold())
-            values=bikes.get(key,set()) or bikes.get("bib:"+row.get("number",""),set())
+            values=bikes.get(name_key(row["rider"]),{})
             if len(values)==1:
-                row["bike"]=next(iter(values))
-    except (requests.RequestException,ValueError):
-        pass
+                row["bike"],row["bikeSource"]=next(iter(values.items()))
     return {"source":HEWC_URL,"season":int(season.group(1)),"final":final,
             "updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
 
