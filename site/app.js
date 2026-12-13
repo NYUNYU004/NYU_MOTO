@@ -300,6 +300,7 @@ async function pollRankings(){
     const open=panel.querySelector('[data-action="rank-more"]')?.getAttribute("aria-expanded")==="true";
     const makerOpen=panel.querySelector(".rank-expand")?.open;
     panel.outerHTML=raceRankings();
+    const live=document.querySelector(".race-live");if(live)live.outerHTML=livePanel();
     const replacement=document.querySelector(".race-ranking");
     if(open)replacement?.querySelector('[data-action="rank-more"]')?.click();
     if(makerOpen&&replacement?.querySelector(".rank-expand"))replacement.querySelector(".rank-expand").open=true;
@@ -311,6 +312,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollRankin
 function rankTable(rows,riders,preview=false) {
   const line=(r,i)=>'<tr'+(preview&&i>=5?' hidden data-rank-extra="true" style="display:none"':'')+'><td>'+escapeHtml(r.rank)+'</td>'+(riders?'<td>'+escapeHtml(r.rider)+'</td>':"")+'<td>'+escapeHtml(r.bike||"—")+'</td><td>'+escapeHtml(r.points??"—")+'</td></tr>';
   return '<div class="rank-scroll"><table class="rank-table"><thead><tr><th>순위</th>'+(riders?"<th>선수</th>":"")+'<th>바이크</th><th>포인트</th></tr></thead><tbody>'+rows.map(line).join("")+'</tbody></table></div>'+(preview&&rows.length>5?'<button type="button" class="load-more" data-action="rank-more" aria-expanded="false" data-count="'+(rows.length-5)+'" style="margin:10px auto 4px;min-height:36px;font-size:.84rem">더보기 ('+(rows.length-5)+'명) '+icon("arrow")+'</button>':"");
+}
+function livePanel(){
+  const gp=filter.brand==="motogp";
+  const data=rankings[gp?"riders":"hewc"];
+  const now=new Date();
+  const closed=Boolean(data?.final && Number(data.season)===now.getUTCFullYear());
+  const url=gp?"https://www.motogp.com/en/timingpass/about":"https://fim-hardenduro.com/results";
+  return '<section class="section race-live"><div class="section-head"><h2><span class="live-indicator" aria-hidden="true"></span>LIVE 경기 순위</h2><a class="more" href="'+url+'" target="_blank" rel="noopener">공식 '+(gp?"라이브":"경기 결과")+' ↗</a></div><p class="rank-note">'+(closed?"현재 진행 중인 시즌 경기가 없습니다.":"실시간 경기 상태 확인 불가 · 공식 사이트에서 확인해 주세요.")+'</p><p class="live-caption">무료 실시간 순위 데이터 미연동</p></section>';
 }
 function raceRankings() {
   const gp=filter.brand==="motogp";
@@ -346,7 +355,7 @@ function home(list) {
     const sort=$("#sort").value;
     const news=sort==="notable"?[...articles].sort(byImportance):byNews;
     const clips=sort==="notable"||sort==="popular"?[...videos].sort(byPopularity):byVideo;
-    return (filter.brand==="racing"?"":raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
+    return (filter.brand==="racing"?"":livePanel()+raceRankings())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
   }
   const official=articles.filter(i=>i.sourceType==="official").sort(newest);
   const scored=[...(official.length?official:articles)].sort(byImportance);
@@ -379,7 +388,7 @@ function render() {
   list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
   const shown = list.slice(0,limit);
   const empty = page === "saved" && !bookmarks.size ? "저장한 소식이 없습니다." : "조건에 맞는 소식이 없습니다.";
-  if (!shown.length && page==="home" && ["enduro","motogp"].includes(filter.brand)) $("#content").innerHTML=raceRankings()+'<p class="empty">수집된 콘텐츠가 없습니다.</p>';
+  if (!shown.length && page==="home" && ["enduro","motogp"].includes(filter.brand)) $("#content").innerHTML=livePanel()+raceRankings()+'<p class="empty">수집된 콘텐츠가 없습니다.</p>';
   else if (!shown.length) $("#content").innerHTML = '<p class="empty">'+empty+'</p>';
   else if (page === "home") $("#content").innerHTML = home(list);
   else {

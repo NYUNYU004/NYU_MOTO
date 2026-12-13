@@ -38,7 +38,7 @@ def get_table(url, kind):
 
 HEWC_URL = "https://fim-hardenduro.com/standings"
 def hewc_standings():
-    response=requests.get(HEWC_URL,timeout=(5,15),headers={"User-Agent":"NYUMOTOFeed/1.0"})
+    response=requests.get(HEWC_URL,params={"_":int(datetime.now(timezone.utc).timestamp())},timeout=(5,15),headers={"User-Agent":"NYUMOTOFeed/1.0","Cache-Control":"no-cache"})
     response.raise_for_status()
     soup=BeautifulSoup(response.text,"html.parser")
     heading=soup.find("h1")
@@ -63,6 +63,11 @@ def hewc_standings():
             break
     else:
         raise ValueError("HEWC standings table not found")
+    page_text=soup.get_text(" ",strip=True)
+    final=bool(re.search(r"final\s+\d{4}\s+standings|final standings",page_text,re.I))
+    # Reject known incomplete 2026 snapshots when explicitly labelled final.
+    if int(season.group(1))==2026 and final and rows[0]["points"]<223:
+        raise ValueError("Incomplete 2026 final standings snapshot")
     # A race result is evidence of the bike at that race, not a season-long assignment.
     try:
         result_url="https://fim-hardenduro.com/results?list=abestone-main"
@@ -75,6 +80,7 @@ def hewc_standings():
             cols=[x.get_text(" ",strip=True).lower() for x in th.select("th")] if th else []
             rider_col=next((x for x in ("rider","name","driver","competitor") if x in cols),None)
             bike_col=next((x for x in ("bike","motorcycle","machine","manufacturer","make","brand") if x in cols),None)
+            bib_col=next((x for x in ("bib","#","number","no") if x in cols),None)
             if not rider_col or not bike_col:
                 continue
             ri,bi=cols.index(rider_col),cols.index(bike_col)
@@ -83,14 +89,16 @@ def hewc_standings():
                 if len(cells)>max(ri,bi) and cells[bi] and cells[ri]:
                     key=re.sub(r"[\W_]+","",cells[ri].casefold())
                     bikes.setdefault(key,set()).add(cells[bi])
+                    if bib_col and len(cells)>cols.index(bib_col):
+                        bikes.setdefault("bib:"+cells[cols.index(bib_col)].strip(),set()).add(cells[bi])
         for row in rows:
             key=re.sub(r"[\W_]+","",row["rider"].casefold())
-            values=bikes.get(key,set())
+            values=bikes.get(key,set()) or bikes.get("bib:"+row.get("number",""),set())
             if len(values)==1:
                 row["bike"]=next(iter(values))
     except (requests.RequestException,ValueError):
         pass
-    return {"source":HEWC_URL,"season":int(season.group(1)),"final":"final standings" in context.lower(),
+    return {"source":HEWC_URL,"season":int(season.group(1)),"final":final,
             "updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
 
 
@@ -110,6 +118,8 @@ def main():
         previous=data.get("hewc",{})
         if previous.get("season",0)>hewc["season"] or (previous.get("season")==hewc["season"] and previous.get("final") and not hewc["final"]):
             raise ValueError("Refusing older non-final standings")
+        if previous.get("season")==hewc["season"] and previous.get("rows") and max(r["points"] for r in previous["rows"])>max(r["points"] for r in hewc["rows"]):
+            raise ValueError("Older HEWC points snapshot")
         if previous.get("season")==hewc["season"]:
             old={r["rider"]:r for r in previous.get("rows",[])}
             for row in hewc["rows"]:
