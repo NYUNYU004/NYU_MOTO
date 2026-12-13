@@ -109,6 +109,85 @@ def hewc_standings():
             "updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
 
 
+
+def race_results(url, sport, year, label=""):
+    response=requests.get(url,timeout=(5,10),headers={"User-Agent":"NYUMOTOFeed/1.0"})
+    response.raise_for_status()
+    soup=BeautifulSoup(response.text,"html.parser")
+    page=soup.get_text(" ",strip=True)
+    if sport=="motogp":
+        if not re.search(r"MotoGP[™\s]*\s*RAC\s+Classification\s+"+str(year),page,re.I):
+            raise ValueError("Not the requested MotoGP race classification")
+    elif not re.search(r"\b"+str(year)+r"\s+Championship\b",page,re.I):
+        raise ValueError("HEWC season not confirmed")
+    for table in soup.select("table"):
+        for tr in table.select("tr"):
+            cols=[c.get_text(" ",strip=True).lower().rstrip(".") for c in tr.find_all("th",recursive=False)]
+            def col(*names): return next((i for i,v in enumerate(cols) if v in names),None)
+            ri=col("rider","name"); pi=col("pos","position","rank"); bi=col("bike","motorcycle","manufacturer","make")
+            ti=col("time/gap","race time","total time","time"); gi=col("gap"); si=col("points","pts")
+            if ri is not None and pi is not None and ti is not None: break
+        else: continue
+        rows=[]
+        for tr in table.select("tr"):
+            cells=[c.get_text(" ",strip=True) for c in tr.find_all("td",recursive=False)]
+            def val(i): return cells[i] if i is not None and i<len(cells) else ""
+            rank=val(pi).strip(".")
+            if not rank.isdigit() or not val(ri): continue
+            rider=re.sub(r"^\s*\d+\s*[-–.]?\s*","",val(ri)).strip()
+            rows.append({"rank":int(rank),"rider":rider,"bike":val(bi),"points":val(si) or None,"time":val(ti),"gap":val(gi)})
+        if len(rows)>=3 and rows[0]["rank"]==1 and len({r["rank"] for r in rows})==len(rows):
+            title=label or next((x.get_text(" ",strip=True) for x in soup.select("h1") if x.get_text(strip=True)),"최근 공식 경기")
+            return {"id":url,"source":url,"season":year,"name":title,"updatedAt":datetime.now(timezone.utc).isoformat(),"rows":rows}
+    raise ValueError("Official race table not found")
+
+def collect_race_results(data,year):
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import urljoin,urlsplit
+    # Only published classification pages, not practice, tests or future events.
+    gp="https://stats.motogp.com/en/gp-results"
+    he="https://fim-hardenduro.com/results"
+    jobs=[("motogp",gp,year,"")]
+    if year==2026:
+        jobs += [("motogp",f"{gp}/2026/{code}/MotoGP/RAC/Classification",2026,label)
+                 for code,label in [("VAL","Valencia"),("POR","Portugal"),("ARA","Aragon"),("AUT","Austria"),("GER","Germany"),("NED","Netherlands")]]
+        jobs += [("hewc",he+"?list="+slug,2026,label) for slug,label in [
+            ("alestrem-main","Alestrem · Main"),("lagares-main","Lagares · Main"),
+            ("abestone-main","Abestone · Main"),("forza-orza-main-gold","Forza Orza · Gold Main")]]
+    # Discover linked official completed result pages for subsequent rounds.
+    for sport,root in (("motogp",gp),("hewc",he)):
+        try:
+            response=requests.get(root,timeout=(5,10))
+            response.raise_for_status()
+            soup=BeautifulSoup(response.text,"html.parser")
+            for a in soup.select("a[href]"):
+                url=urljoin(root,a["href"]); parts=urlsplit(url)
+                if sport=="motogp":
+                    if parts.hostname!="stats.motogp.com" or not re.fullmatch(r"/en/gp-results/"+str(year)+r"/[^/]+/MotoGP/RAC/Classification/?",parts.path): continue
+                else:
+                    if parts.hostname!="fim-hardenduro.com" or parts.path.rstrip("/")!="/results" or not re.fullmatch(r"list=[a-zA-Z0-9_-]+",parts.query): continue
+                    if not re.search(r"main|mountain|final",parts.query,re.I): continue
+                jobs.append((sport,url,year,""))
+        except requests.RequestException: pass
+    unique={j[1]:j for j in reversed(jobs)}
+    previous=data.get("raceResults",{})
+    def fetch(job):
+        sport,url,season,label=job
+        try: return sport,race_results(url,sport,season,label)
+        except Exception as e:
+            print("Race result unavailable",sport,url,type(e).__name__,flush=True)
+            return sport,None
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results=list(pool.map(fetch,list(unique.values())[:48]))
+    for sport in ("motogp","hewc"):
+        old={r["id"]:r for r in previous.get(sport,[]) if r.get("season")==year}
+        for kind,record in results:
+            if kind==sport and record: old[record["id"]]=record
+        previous[sport]=list(old.values())
+        print("Race results",sport,len(old),flush=True)
+    data["raceResults"]=previous
+
+
 def main():
     data=json.loads(OUT.read_text()) if OUT.exists() else {}
     year=datetime.now(timezone.utc).year
@@ -137,6 +216,7 @@ def main():
         print("HEWC standings",len(hewc["rows"]),flush=True)
     except Exception as e:
         print("HEWC standings unavailable",type(e).__name__,str(e)[:120],flush=True)
+    collect_race_results(data,year)
     OUT.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
 
 if __name__=="__main__":
