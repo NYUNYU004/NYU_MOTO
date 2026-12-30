@@ -255,7 +255,7 @@ function title(item) { return escapeHtml(item.titleKo || item.titleOriginal); }
 function dot(item) { return read.has(item.id) ? "" : '<span class="dot" aria-label="읽지 않음"></span>'; }
 function link(item) { return 'href="'+secureUrl(item.url)+'" data-open="'+escapeHtml(item.id)+'"'; }
 function row(item) {
-  return '<article class="article-row'+(item.channel==="instagram" ? " instagram-row" : "")+(read.has(item.id) ? " read" : "")+'"><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
+  return '<article class="article-row'+(item.channel==="instagram" ? " instagram-row" : "")+(read.has(item.id) ? " read" : "")+'"'+(item.channel==="instagram" ? ' data-brand="'+escapeHtml(item.brand||"")+'"' : "")+'><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
 }
 function featured(item) {
   return '<article class="hero'+(read.has(item.id) ? " read" : "")+'"><a '+link(item)+'>'+image(item,true)+'<span class="scrim"></span><div class="hero-copy">'+meta(item)+'<h2>'+dot(item)+title(item)+'</h2>'+summary(item)+timestamp(item)+'</div></a><span class="flag">주요 소식</span>'+save(item)+'</article>';
