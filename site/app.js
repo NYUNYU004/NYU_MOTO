@@ -570,8 +570,8 @@ function home(list) {
   const top=splitHome.matches?take(scored,Math.min(counts.popularNews,Math.max(0,scored.length-3))):[];
   const local=take(localCandidates,3);
   const recent=take(official,counts.recentNews);
-  const instagramPostPool=extend(take(instagramPosts,4),instagramPosts);
-  const instagramReelPool=extend(take(instagramReels,small?2:4),instagramReels);
+  const instagramPostPool=instagramPosts;
+  const instagramReelPool=instagramReels;
   const latestVideos=take(videoCandidates,counts.recentVideo);
   const media=take(mediaCandidates,small?3:4);
   const topPool=top.length?extend(top,scored):[],localPool=local.length?extend(local,localCandidates):[],recentPool=recent.length?extend(recent,official):[],videoPool=extend(latestVideos,videoCandidates),mediaPool=media.length?extend(media,mediaCandidates):[];
@@ -579,6 +579,24 @@ function home(list) {
     '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recentPool,"","articles",recent.length)+section("최신 영상","video",videoPool,"film","videos",latestVideos.length)+'</div>'+
     (instagramPostPool.length||instagramReelPool.length?'<div class="lower instagram-band">'+section("인스타그램 글","instagram",instagramPostPool,"instagram instagram-posts","articles",Math.min(instagramPostPool.length,4))+section("인스타그램 영상","video",instagramReelPool,"film instagram instagram-reels","videos",Math.min(instagramReelPool.length,small?2:4))+'</div>':"")+
     '<div class="lower">'+section("국내 라이더 소식","globe",localPool,"","articles",local.length)+section("미디어·기타 소식","article",mediaPool,"","articles",media.length)+'</div>';
+}
+
+// Infinite scroll: 더보기 buttons fire automatically near the viewport so
+// collected items keep flowing until the collection is exhausted.
+const infiniteObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting || !entry.target.isConnected) continue;
+    const button = entry.target;
+    if (button.dataset.action === "more") { limit += 20; render(); }
+    else if (button.dataset.action === "section-more") {
+      const section = button.closest(".section");
+      if (section?.querySelector("[data-section-extra][hidden]")) button.click();
+    }
+  }
+},{rootMargin:"600px 0px"}) : null;
+function observeInfinite() {
+  if (!infiniteObserver) return;
+  document.querySelectorAll('[data-action="more"],[data-action="section-more"]').forEach(button => infiniteObserver.observe(button));
 }
 function render() {
   setFilters();
@@ -604,6 +622,7 @@ function render() {
       (shown.length<list.length ? '<button type="button" class="load-more" data-action="more">더보기</button>' : "");
   }
   observeInstagramEmbeds();
+  observeInfinite();
   $("#status").textContent = list.length+"건의 소식";
 }
 function route() {
@@ -698,12 +717,21 @@ document.addEventListener("click",event => {
   if (!button) return;
   if(button.dataset.rankMode){rankMode=button.dataset.rankMode;const panel=document.querySelector(".race-ranking");if(panel)panel.outerHTML=raceRankings();return;}
   if(button.dataset.action==="section-more"){
-    const expanded=button.getAttribute("aria-expanded")==="true";
     const section=button.closest(".section");
-    section.querySelectorAll("[data-section-extra]").forEach(card=>{card.hidden=expanded;});
-    button.setAttribute("aria-expanded",String(!expanded));
-    button.innerHTML=expanded?"더보기 ("+escapeHtml(button.dataset.remaining)+') <span aria-hidden="true">⌄</span>':'접기 <span aria-hidden="true">⌃</span>';
-    if(expanded&&button.getBoundingClientRect().top<0)section.scrollIntoView({block:"start"});
+    const hiddenCards=[...section.querySelectorAll("[data-section-extra][hidden]")];
+    if(!hiddenCards.length){
+      // Everything is shown: collapse back to the preview.
+      section.querySelectorAll("[data-section-extra]").forEach(card=>{card.hidden=true;});
+      button.setAttribute("aria-expanded","false");
+      button.innerHTML="더보기 ("+escapeHtml(button.dataset.remaining)+') <span aria-hidden="true">⌄</span>';
+      if(button.getBoundingClientRect().top<0)section.scrollIntoView({block:"start"});
+      return;
+    }
+    hiddenCards.slice(0,12).forEach(card=>{card.hidden=false;});
+    observeInstagramEmbeds();
+    const left=hiddenCards.length-Math.min(12,hiddenCards.length);
+    button.setAttribute("aria-expanded","true");
+    button.innerHTML=left>0?"더보기 ("+left+') <span aria-hidden="true">⌄</span>':'접기 <span aria-hidden="true">⌃</span>';
     return;
   }
   if(button.dataset.action==="rank-more"){
