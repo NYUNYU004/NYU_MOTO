@@ -274,6 +274,10 @@ function layoutInstagramPreview(node) {
   const width = node.clientWidth;
   if (width) node.style.setProperty("--ig-scale",String(width/326));
 }
+function markInstagramLoaded(node) {
+  node.classList.add("ig-loaded");
+  node.querySelector(".ig-placeholder")?.remove();
+}
 const instagramObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -288,7 +292,7 @@ const instagramObserver = "IntersectionObserver" in window ? new IntersectionObs
     frame.referrerPolicy = "no-referrer-when-downgrade";
     frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
     frame.allowFullscreen = true;
-    frame.addEventListener("load",() => node.classList.add("ig-loaded"),{once:true});
+    frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
     node.prepend(frame);
   }
 },{rootMargin:"500px 0px"}) : null;
@@ -303,7 +307,7 @@ function observeInstagramEmbeds() {
       frame.loading = "lazy";
       frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
       frame.allowFullscreen = true;
-      frame.addEventListener("load",() => node.classList.add("ig-loaded"),{once:true});
+      frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
       node.prepend(frame);
     }
   });
