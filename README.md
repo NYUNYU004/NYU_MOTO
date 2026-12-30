@@ -4,7 +4,7 @@
 
 ## 로컬 실행
 
-저장소 루트에서 `python -m http.server 8000 --directory site`을 실행한 뒤 `http://localhost:8000/`을 엽니다. 미리 수집한 실제 피드는 `site/data/feed.json`에 있습니다. 제목과 이미지는 외부 원문 또는 YouTube로 연결됩니다. 저장, 읽음과 화면 설정은 사용 중인 브라우저에 저장됩니다.
+저장소 루트에서 `python -m http.server 8000 --directory site`을 실행한 뒤 `http://localhost:8000/`을 엽니다. 미리 수집한 실제 피드는 `site/data/feed.json`에 있습니다. KTM·두카티·BMW 공식 인스타그램(글로벌·한국) 게시물은 `site/data/instagram.json`에 별도로 저장되며, 피드 재생성 시에도 유지됩니다. 제목과 이미지는 외부 원문 또는 YouTube로 연결됩니다. 저장, 읽음과 화면 설정은 사용 중인 브라우저에 저장됩니다.
 
 피드를 다시 생성하려면 Python 3.12에서 `python -m pip install -r requirements.txt` 및 `python scripts/collect.py --full --stats`를 실행합니다. 검사는 `python scripts/validate.py`로 실행합니다. Argos 모델은 최초 사용 시 로컬 캐시로 받아 CPU에서 번역합니다. 번역과 해당 상태를 함께 저장하고 변경되지 않은 문장은 보존합니다. `sources.json`과 설정의 출처별 상태에서 수집 대상을 확인할 수 있습니다. `seed-videos.json`에는 키 없이도 볼 수 있도록 공식 채널 원문으로 확인한 영상이 들어 있습니다.
 

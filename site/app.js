@@ -17,6 +17,7 @@ const icons = {
   settings:'<circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v3l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-3l-1-2 2-3L7 5z"/>',
   refresh:'<path d="M20 6v5h-5m5 0a8 8 0 1 0-.9 6"/>', arrow:'<path d="m9 5 7 7-7 7"/>',
   bolt:'<path d="m13 2-8 12h6l-1 8 9-12h-6z" fill="currentColor" stroke="none"/>',
+  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor" stroke="none"/>',
   globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>', like:'<path d="M7 10v10H3V10zm0 8 4 2h6l3-9-2-2h-4l1-4-2-2-5 7"/>'
 };
 function icon(name) {
@@ -194,14 +195,14 @@ function filtered() {
   return items.filter(item =>
     (filter.brand === "all" || (filter.brand === "brands" && ["KTM","DUCATI","BMW"].includes(item.brand)) || (filter.brand === "racing" && ["enduro","motogp"].includes(item.sport)) || item.brand === filter.brand || item.sport === filter.brand) &&
     (filter.region === "all" || item.region === filter.region) &&
-    (source === "all" || item.sourceType === source) &&
+    (source === "all" || (source === "instagram" ? item.channel === "instagram" : item.sourceType === source)) &&
     (page !== "saved" || bookmarks.has(item.id)) &&
     (!tokens.length || tokens.every(t => [item.titleKo,item.titleOriginal,item.summaryKo,item.brand,names[item.brand],item.source,...(item.tags || [])].join(" ").toLocaleLowerCase("ko").includes(t)))
   );
 }
 function setFilters() {
   for (const el of document.querySelectorAll("[data-brand]")) el.setAttribute("aria-pressed",el.dataset.brand === filter.brand);
-  options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],["media",domainLabels.media]],"source");
+  options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],...(page === "videos" ? [] : [["instagram","공식 인스타그램"]]),["media",domainLabels.media]],"source");
   const scope = filtered().filter(item => item.type === "video");
   const choices = [["new","최신순"]];
   if (page !== "videos") choices.push(["notable","주목도순"]);
@@ -254,7 +255,7 @@ function title(item) { return escapeHtml(item.titleKo || item.titleOriginal); }
 function dot(item) { return read.has(item.id) ? "" : '<span class="dot" aria-label="읽지 않음"></span>'; }
 function link(item) { return 'href="'+secureUrl(item.url)+'" data-open="'+escapeHtml(item.id)+'"'; }
 function row(item) {
-  return '<article class="article-row'+(read.has(item.id) ? " read" : "")+'"><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
+  return '<article class="article-row'+(item.channel==="instagram" ? " instagram-row" : "")+(read.has(item.id) ? " read" : "")+'"><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
 }
 function featured(item) {
   return '<article class="hero'+(read.has(item.id) ? " read" : "")+'"><a '+link(item)+'>'+image(item,true)+'<span class="scrim"></span><div class="hero-copy">'+meta(item)+'<h2>'+dot(item)+title(item)+'</h2>'+summary(item)+timestamp(item)+'</div></a><span class="flag">주요 소식</span>'+save(item)+'</article>';
@@ -392,9 +393,10 @@ function home(list) {
     const clips=sort==="notable"||sort==="popular"?[...videos].sort(byPopularity):byVideo;
     return (filter.brand==="racing"?"":raceRankPanels())+'<div class="race-dashboard"><div class="race-news-column">'+section("대회 소식","article",news.slice(0,counts.recentNews+6),"","articles",counts.recentNews)+'</div><div class="race-video-column">'+section("대회 영상","video",clips.slice(0,counts.recentVideo+6),"film race-film","videos",counts.recentVideo)+'</div></div>';
   }
-  const official=articles.filter(i=>i.sourceType==="official").sort(newest);
+  const official=articles.filter(i=>i.sourceType==="official"&&i.channel!=="instagram").sort(newest);
+  const instagram=articles.filter(i=>i.channel==="instagram").sort(newest);
   const scored=[...(official.length?official:articles)].sort(byImportance);
-  const localCandidates=articles.filter(i=>i.region==="kr"&&i.sourceType==="official").sort(newest);
+  const localCandidates=articles.filter(i=>i.region==="kr"&&i.sourceType==="official"&&i.channel!=="instagram").sort(newest);
   const mediaCandidates=articles.filter(i=>i.sourceType==="media").sort(newest);
   const videoCandidates=[...videos].sort((a,b)=>Number(Boolean(b.sport))-Number(Boolean(a.sport))||newest(a,b));
   const lead=take([...scored.filter(i=>i.image),...scored.filter(i=>!i.image)],1)[0];
@@ -404,8 +406,10 @@ function home(list) {
   const latestVideos=take(videoCandidates,counts.recentVideo);
   const media=take(mediaCandidates,small?3:4);
   const topPool=top.length?extend(top,scored):[],localPool=local.length?extend(local,localCandidates):[],recentPool=recent.length?extend(recent,official):[],videoPool=extend(latestVideos,videoCandidates),mediaPool=media.length?extend(media,mediaCandidates):[];
+  const instagramPool=extend(take(instagram,small?4:6),instagram);
   return (lead?'<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",topPool,"trending","articles",top.length)+'</div>':"")+
     '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recentPool,"","articles",recent.length)+section("최신 영상","video",videoPool,"film","videos",latestVideos.length)+'</div>'+
+    (instagramPool.length?'<div class="lower instagram-band">'+section("공식 인스타그램","instagram",instagramPool,"instagram","articles",Math.min(instagramPool.length,small?4:6))+'</div>':"")+
     '<div class="lower">'+section("국내 라이더 소식","globe",localPool,"","articles",local.length)+section("미디어·기타 소식","article",mediaPool,"","articles",media.length)+'</div>';
 }
 function render() {
@@ -470,13 +474,18 @@ async function refresh(manual=false) {
     if (!response.ok) throw new Error("feed");
     const data = await response.json();
     try {const responseRank=await fetch("./data/rankings.json",{cache:"no-store"});if(responseRank.ok)rankings=await responseRank.json();}catch{}
+    let instagramData=null;
+    try {const responseIg=await fetch("./data/instagram.json",{cache:"no-store"});if(responseIg.ok)instagramData=await responseIg.json();}catch{}
     const expiry = Date.now()-29*86400000;
-    items=data.items.filter(i=>i.id&&secureUrl(i.url)&&["article","video"].includes(i.type)
+    const feedItems=data.items.filter(i=>i.id&&secureUrl(i.url)&&["article","video"].includes(i.type)
       && (["KTM","DUCATI","BMW"].includes(i.brand)||["enduro","motogp"].includes(i.sport))
       && !(i.apiDerived && Date.parse(i.apiCheckedAt)<expiry));
+    const instagramItems=(instagramData?.items||[]).filter(i=>i.id&&secureUrl(i.url)&&i.channel==="instagram"&&["KTM","DUCATI","BMW"].includes(i.brand));
+    const seen=new Set(feedItems.map(i=>i.id));
+    items=feedItems.concat(instagramItems.filter(i=>!seen.has(i.id)));
     coverage=indexCoverage(items);
     byId=new Map(items.map(i=>[String(i.id),i]));
-    $("#health").innerHTML=(data.sources||[]).map(s=>'<li>'+escapeHtml(s.name)+" · "+escapeHtml(({ok:"수집 확인",empty:"게시물 확인 필요",error:"수집 실패",pending:"검증 대기",key_required:"YouTube API 키 필요"})[s.status] || "확인 대기")+(Number.isInteger(s.count) ? " ("+s.count+"건)" : "")+'</li>').join("");
+    $("#health").innerHTML=[...(data.sources||[]),...(instagramData?.sources||[])].map(s=>'<li>'+escapeHtml(s.name)+" · "+escapeHtml(({ok:"수집 확인",empty:"게시물 확인 필요",error:"수집 실패",pending:"검증 대기",key_required:"YouTube API 키 필요"})[s.status] || "확인 대기")+(Number.isInteger(s.count) ? " ("+s.count+"건)" : "")+'</li>').join("");
     const stamp=$("#updated");
     const update = new Date(data.updatedAt || NaN);
     if (Number.isFinite(update.valueOf())) {

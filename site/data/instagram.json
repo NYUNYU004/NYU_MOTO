@@ -1,0 +1,881 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-30T11:55:30Z",
+  "accounts": [
+    {
+      "username": "ktm_official",
+      "brand": "KTM",
+      "region": "global"
+    },
+    {
+      "username": "ducati",
+      "brand": "DUCATI",
+      "region": "global"
+    },
+    {
+      "username": "bmwmotorrad",
+      "brand": "BMW",
+      "region": "global"
+    },
+    {
+      "username": "ktm_southkorea",
+      "brand": "KTM",
+      "region": "kr"
+    },
+    {
+      "username": "ducatikorea",
+      "brand": "DUCATI",
+      "region": "kr"
+    },
+    {
+      "username": "bmwmotorradkorea",
+      "brand": "BMW",
+      "region": "kr"
+    }
+  ],
+  "sources": [
+    {
+      "id": "instagram-ktm_official",
+      "name": "KTM 공식 인스타그램",
+      "status": "ok",
+      "count": 6
+    },
+    {
+      "id": "instagram-ducati",
+      "name": "두카티 공식 인스타그램",
+      "status": "ok",
+      "count": 6
+    },
+    {
+      "id": "instagram-bmwmotorrad",
+      "name": "BMW 모토라드 공식 인스타그램",
+      "status": "ok",
+      "count": 6
+    },
+    {
+      "id": "instagram-ktm_southkorea",
+      "name": "KTM 코리아 인스타그램",
+      "status": "ok",
+      "count": 6
+    },
+    {
+      "id": "instagram-ducatikorea",
+      "name": "두카티 코리아 인스타그램",
+      "status": "ok",
+      "count": 6
+    },
+    {
+      "id": "instagram-bmwmotorradkorea",
+      "name": "BMW 모토라드 코리아 인스타그램",
+      "status": "ok",
+      "count": 6
+    }
+  ],
+  "items": [
+    {
+      "id": "ig-2cbbb2a80242b7987041",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/p/DhkY4AFDfjE/",
+      "titleOriginal": "Lost the road somewhere back there, not really in a hurry to find it.",
+      "titleKo": "두카티 Desmo250 EDS, 길 잃은 즐거움",
+      "summaryKo": "서두르지 않고 달리는 Desmo250 EDS의 분위기를 담았다.",
+      "publishedAt": "2026-12-30T02:00:48+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-3f30d6d33381b398d572",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/p/DhkRbh3lqBD/",
+      "titleOriginal": "[윈터 케어 프로그램] 봄 시즌 준비에 가장 좋은 시간입니다. 정비 부담을 덜어드리고 최상의 퍼포먼스로 새로운 시즌을 맞이할 수 있도록 특별한 프로그램을 준비했습니다. WINTER CARE PROGRAM ✓ 데스모 서비스 파츠 50% 할인 ✓ 애뉴얼 ",
+      "titleKo": "두카티 코리아 윈터 케어 프로그램",
+      "summaryKo": "데스모·애뉴얼·마일리지 서비스 파츠 할인과 엔진오일 혜택을 안내한다.",
+      "publishedAt": "2026-12-30T00:55:40+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-3e4f0fcc56a46d1ba56c",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/p/DhkOl36HlBc/",
+      "titleOriginal": "All the new bikes we’ve shown you this year: Which reveal stole your heart? ❤️    All the new bikes we’ve shown you this year: Which reveal ",
+      "titleKo": "BMW 모토라드, 올해 공개한 신차 돌아보기",
+      "summaryKo": "올해 선보인 새 모델 중 가장 인상 깊었던 공개를 묻는 연말 게시물이다.",
+      "publishedAt": "2026-12-30T00:30:01+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-15b3aa3731c23d06900f",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/p/DhjsM0Hk1ZP/",
+      "titleOriginal": "[윈터 스토리지 서비스 오픈] 겨울에도, 당신의 두카티는 최상의 컨디션으로. 두카티 코리아가 겨울철 차량 관리에 어려움을 겪는 오너 여러분을 위해 윈터 스토리지 서비스를 시작합니다. 최적의 온도와 습도를 유지하는 실내 보관부터 CTEK 충전기를 활용한",
+      "titleKo": "두카티 코리아 윈터 스토리지 서비스 오픈",
+      "summaryKo": "실내 보관, 배터리 컨디셔닝, 기본 점검을 제공하는 겨울 보관 서비스다.",
+      "publishedAt": "2026-12-29T19:30:21+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-6296d0b86d794e66ec12",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/p/Dhi5kDwlGF6/",
+      "titleOriginal": "Your next adventure? Tap the link in bio to explore more of our RIDE KTM experiences.",
+      "titleKo": "KTM RIDE KTM 체험 프로그램 소개",
+      "summaryKo": "다음 모험을 위한 RIDE KTM 경험을 안내했다.",
+      "publishedAt": "2026-12-29T12:07:55+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-67ad6f65bf766e73f067",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/reel/Dhikcueq-r_/",
+      "titleOriginal": "The next generation of READY TO RACE. Tap the link in bio to go behind the scenes of the new KTM SX-F FACTORY EDITION machines.",
+      "titleKo": "KTM SX-F 팩토리 에디션 비하인드",
+      "summaryKo": "차세대 READY TO RACE 머신 SX-F 팩토리 에디션 제작 현장을 공개했다.",
+      "publishedAt": "2026-12-29T09:04:28+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-aad6289f6fa18f07eff6",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/p/Dhh0DvQkWNs/",
+      "titleOriginal": "Details you might not notice until you can't stop looking.",
+      "titleKo": "두카티 몬스터, 눈을 뗄 수 없는 디테일",
+      "summaryKo": "몬스터의 세부 디자인을 가까이서 보여주는 게시물이다.",
+      "publishedAt": "2026-12-29T02:00:37+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-717abcf120082beeee25",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/p/Dhhp0cYFAqc/",
+      "titleOriginal": "These are going straight on the fridge. 🖼️❄️ 📸 @niru.brg @rannked     __ The vehicles shown may feature modifications, including visible and",
+      "titleKo": "BMW S 1000 RR, 겨울 풍경 속 한 컷",
+      "summaryKo": "S 1000 RR과 M3를 담은 겨울 사진을 소개했다.",
+      "publishedAt": "2026-12-29T00:31:07+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-12c662c18f8068a3daf7",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/p/DhhO44Jkmiz/",
+      "titleOriginal": "새로운 디자인과 V2 엔진으로 한층 진화한 몬스터. 여기에 두카티 정품 액세서리를 더하면 몬스터의 개성은 더욱 선명해집니다. 작은 디테일부터 라이딩의 감각까지, 두카티의 디자인 철학과 기술력이 담긴 액세서리로 나만의 몬스터를 완성해 보세요. _    ",
+      "titleKo": "두카티 몬스터 정품 액세서리 소개",
+      "summaryKo": "헤드라이트 페어링 등 몬스터 전용 액세서리를 소개했다.",
+      "publishedAt": "2026-12-28T20:35:44+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-56513845f73ea76343f1",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/p/DhhHYr1id-x/",
+      "titleOriginal": "신형 390 3종, 어떤 길을 달리세요? 🏁 KTM 390 ADVENTURE R 비포장이 섞인 장거리 투어에 맞습니다. 세 모델 가운데 가장 큰 14L 연료탱크를 달았고, 바퀴는 앞 21인치와 뒤 18인치입니다. 시트고는 870mm입니다. KTM 39",
+      "titleKo": "신형 KTM 390 3종, 어떤 길을 달리세요?",
+      "summaryKo": "390 ADVENTURE R과 ENDURO R 등 신형 390 라인업의 용도를 비교했다.",
+      "publishedAt": "2026-12-28T19:30:11+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-4a8893b8dc4e3a5d6f71",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "image",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/p/Dhf6dkxKx3s/",
+      "titleOriginal": "This is what football stadiums were built for... 😎 Who else is counting down the days until Anaheim 1?!",
+      "titleKo": "KTM, 애너하임 1 슈퍼크로스 카운트다운",
+      "summaryKo": "시즌 개막을 기다리는 슈퍼크로스 분위기를 담았다.",
+      "publishedAt": "2026-12-28T08:18:14+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-10cca4f2a408a3d94d14",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/reel/DhfPSHtB29n/",
+      "titleOriginal": "A little more red. That distinctive racing seat. The high-performance exhaust. The fun is in the details. Jump into the configurator and see",
+      "titleKo": "두카티 Desmo450 EDS, 레드와 레이싱 시트",
+      "summaryKo": "고성능 배기와 레이싱 시트 등 Desmo450 EDS의 특징을 소개했다.",
+      "publishedAt": "2026-12-28T02:00:04+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-c6d035c197c58861f3bf",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/p/DhfFA-WFFIR/",
+      "titleOriginal": "Say hello to trouble. 📸 @donmicu   __ The vehicles shown may feature modifications, including visible and invisible parts, equipped with acc",
+      "titleKo": "BMW 모토라드, 강렬한 존재감의 한 컷",
+      "summaryKo": "공식 계정이 새 라이더 사진을 공유했다.",
+      "publishedAt": "2026-12-28T00:31:02+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-a8faa2409415ba913f0e",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/p/DheilPZBHYv/",
+      "titleOriginal": "KTM 오너 매뉴얼, 홈페이지에서 받아 보세요 📖 KTM 홈페이지 오렌지라운지 메뉴의 오너스매뉴얼에 모델별 오너 매뉴얼이 PDF로 올라와 있습니다. 글 제목은 MY연식_모델명입니다(예: MY24_890 ADVENTURE R). ▪ 먼저 회원 로그인(네",
+      "titleKo": "KTM 오너 매뉴얼, 홈페이지에서 받아 보세요",
+      "summaryKo": "오렌지라운지에서 모델별 오너 매뉴얼 PDF를 받는 방법을 안내했다.",
+      "publishedAt": "2026-12-27T19:30:06+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-146de1b51a6b4f6d9aa9",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/reel/DhcqmtWKm8T/",
+      "titleOriginal": "City streets, open roads, or offroad mountain trails? Where are you taking the KTM 790 ADVENTURE?",
+      "titleKo": "KTM 790 ADVENTURE, 어디로 달릴까",
+      "summaryKo": "도심과 오픈 로드, 오프로드 트레일 중 선택을 묻는 릴스다.",
+      "publishedAt": "2026-12-27T02:02:50+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-f48f9592976ad7fa97bf",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "image",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/p/Dhcqb64nEgd/",
+      "titleOriginal": "Yeah, we couldn’t think of any either.",
+      "titleKo": "두카티 스트리트파이터 V4 한 컷",
+      "summaryKo": "스트리트파이터 V4의 존재감을 담은 사진이다.",
+      "publishedAt": "2026-12-27T02:00:22+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-bb1656ddd24c8918d007",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/reel/DhcgLU6qp-a/",
+      "titleOriginal": "Winter is no excuse. ❄️ @sheraszyske    __ The vehicles shown may feature modifications, including visible and invisible parts, equipped wit",
+      "titleKo": "BMW S 1000 RR, 겨울도 라이딩의 이유",
+      "summaryKo": "추운 계절에도 S 1000 RR과 함께 달리자는 릴스다.",
+      "publishedAt": "2026-12-27T00:31:26+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-9a7a207a8ca1f5cfe0ef",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/reel/DhcITfNSAmd/",
+      "titleOriginal": "두카티가 피치스 런 유니버스에 공식 파트너로 함께했습니다. 두 바퀴와 네 바퀴의 경계를 넘어 모터스포츠를 사랑하는 수많은 팬을 만나고, 두카티만의 매력을 소개할 수 있어 더욱 뜻깊은 시간이었습니다. 거침없이 스로틀을 감아 올리며 두카티의 엔진 사운드를",
+      "titleKo": "두카티, 피치스 런 유니버스 공식 파트너 참여",
+      "summaryKo": "모터스포츠 팬들과 함께한 행사 현장을 담은 릴스다.",
+      "publishedAt": "2026-12-26T21:03:02+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-a0469d2dc9ea816c8afc",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/reel/DhZ_HKUKKeV/",
+      "titleOriginal": "Launching into the weekend! 🚀",
+      "titleKo": "KTM 엔듀로, 주말로 점프",
+      "summaryKo": "엔듀로 머신의 도약 장면을 담은 릴스다.",
+      "publishedAt": "2026-12-26T01:03:51+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-f59c32204e925bebfc69",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/reel/DhZ7WE3h1x_/",
+      "titleOriginal": "Leaving? Not before another one. 📸",
+      "titleKo": "BMW F 450 RR, 한 번 더 달리고 싶은 순간",
+      "summaryKo": "F 450 RR의 주행 장면을 담은 릴스다.",
+      "publishedAt": "2026-12-26T00:30:39+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-0570b3825adabf1c8593",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/p/DhZ69NCICH0/",
+      "titleOriginal": "Santa’s deliveries are done. This one’s for the day off. 🎅🏻🏍️❤️ Christmas by the sea, a little Italian temptation, and me falling for the Du",
+      "titleKo": "두카티 XDiavel V4와 바닷가 크리스마스",
+      "summaryKo": "산타의 배달이 끝난 뒤 XDiavel V4와 보내는 휴일을 담았다.",
+      "publishedAt": "2026-12-26T00:26:53+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-e24d51932f6bd4e6f182",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/p/DhZKhBvktYl/",
+      "titleOriginal": "두카티가 피치스 런 유니버스에 공식 파트너로 함께했습니다. 두 바퀴와 네 바퀴의 경계를 넘어 모터스포츠를 사랑하는 수많은 팬을 만나고, 두카티만의 매력을 소개할 수 있어 더욱 뜻깊은 시간이었습니다. 거침없이 스로틀을 감아 올리며 두카티의 엔진 사운드를",
+      "titleKo": "두카티, 피치스 런 유니버스 공식 파트너 참여",
+      "summaryKo": "두 바퀴와 네 바퀴의 경계를 넘는 행사 참여 소식을 전했다.",
+      "publishedAt": "2026-12-25T17:23:36+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-441557b62a584aa73e26",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_official",
+      "sourceId": "instagram-ktm_official",
+      "account": "ktm_official",
+      "url": "https://www.instagram.com/p/DhXaOVnm6IX/",
+      "titleOriginal": "THE BEAST doesn’t hibernate. Whatever the weather, there’s always a reason to ride the KTM 1390 SUPER DUKE RR.",
+      "titleKo": "KTM 1390 SUPER DUKE RR, 겨울잠 없는 야수",
+      "summaryKo": "날씨와 상관없이 달릴 이유가 있다는 연말 게시물이다.",
+      "publishedAt": "2026-12-25T01:02:26+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-3886b14a289f7a00e238",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorrad",
+      "sourceId": "instagram-bmwmotorrad",
+      "account": "bmwmotorrad",
+      "url": "https://www.instagram.com/p/DhXWohmFAc8/",
+      "titleOriginal": "Home is where the horsepower is. Happy holidays!    __ Enhanced with AI.",
+      "titleKo": "BMW S 1000 RR과 보내는 연말 인사",
+      "summaryKo": "마력이 있는 곳이 집이라는 문구와 함께 연말 인사를 전했다.",
+      "publishedAt": "2026-12-25T00:31:03+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-7bd292f5b89a1ffb4a15",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/p/DhW0Ml2NeZN/",
+      "titleOriginal": "890 ADVENTURE R과 떠나는 겨울 투어 🏍️🌄 아침에 빠른 도로로 출발해 자갈길을 지나 좁은 싱글 트랙까지. KTM 890 ADVENTURE R은 이런 길을 하루에 모두 달릴 수 있게 만든 모델입니다. ▪ 빠른 도로: 낮은 윈드스크린이 바람을",
+      "titleKo": "KTM 890 ADVENTURE R과 떠나는 겨울 투어",
+      "summaryKo": "빠른 도로와 자갈길, 싱글 트랙을 하루에 달리는 겨울 투어를 소개했다.",
+      "publishedAt": "2026-12-24T19:30:06+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-048948654b4b2c94a3ab",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "DUCATI",
+      "region": "global",
+      "sourceType": "official",
+      "source": "Instagram · @ducati",
+      "sourceId": "instagram-ducati",
+      "account": "ducati",
+      "url": "https://www.instagram.com/reel/DhWAvyrhS0P/",
+      "titleOriginal": "It’s tiiime!",
+      "titleKo": "두카티, 크리스마스 시즌 시작",
+      "summaryKo": "연말 분위기를 담은 짧은 릴스다.",
+      "publishedAt": "2026-12-24T12:00:02+09:00",
+      "language": "en",
+      "translationStatus": "translated",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-3cf8c7996a43e5a80a3d",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/p/DhU1PCVAV0s/",
+      "titleOriginal": "연말 선물, KTM 라이프스타일로 🎁 라이더에게 건넬 연말 선물을 금액대별로 8가지 골라 봤습니다. ▪ 3만 원 아래: LOGO RUBBER KEYHOLDER BLACK 3,900원 · THROTTLE BOTTLE OPENER 22,000원 ▪ 3~5",
+      "titleKo": "연말 선물, KTM 라이프스타일 8가지",
+      "summaryKo": "금액대별 KTM 라이프스타일 선물 아이템을 골라 소개했다.",
+      "publishedAt": "2026-12-24T01:00:41+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-8ba6a06a06681a940697",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/p/DhUZ-Zvk9L6/",
+      "titleOriginal": "⠀ 🎅SANTA’S FASTEST SLEIGH. 이번 크리스마스 산타의 썰매는 M 1000 RR! 사진 아래 점을 꾹 누르고 좌우로 움직여 보세요. 산타의 특별한 크리스마스 질주가 시작됩니다. 🎄 Merry Christmas!",
+      "titleKo": "BMW M 1000 RR, 산타의 가장 빠른 썰매",
+      "summaryKo": "크리스마스 질주를 M 1000 RR로 표현한 게시물이다.",
+      "publishedAt": "2026-12-23T21:02:29+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-81b0ca825ca40c1e1d6a",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "DUCATI",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ducatikorea",
+      "sourceId": "instagram-ducatikorea",
+      "account": "ducatikorea",
+      "url": "https://www.instagram.com/reel/DhSUMg3S-KL/",
+      "titleOriginal": "고요한 밤, 거룩한 밤. 시동은 내일 아침에 거시게. 🤫 내일부터는 온 동네가 그대의 크리스마스 선물을 알게 될 터이니.",
+      "titleKo": "두카티 몬스터와 고요한 크리스마스 밤",
+      "summaryKo": "크리스마스 전날 몬스터를 담은 릴스다.",
+      "publishedAt": "2026-12-23T01:35:01+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-250abdd17bb80b0616b8",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/reel/DhR9dMFzzUu/",
+      "titleOriginal": "⠀ POV: 우리에게 비시즌이란 없다. 🏍 ⠀ 계절이 바뀌어도 멈추지 않는 라이딩을 향한 열정. S 1000 RR과 함께, 모든 계절을 라이딩 시즌으로. ⠀ 🎥Image credit: @trevor.cooper1 @hlifeproject ⠀ —— 이미",
+      "titleKo": "BMW S 1000 RR, 우리에게 비시즌은 없다",
+      "summaryKo": "계절이 바뀌어도 라이딩 열정은 계속된다는 릴스다.",
+      "publishedAt": "2026-12-22T22:15:07+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-d96959532f16368169fc",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "image",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/p/DhPOVPyzqm1/",
+      "titleOriginal": "⠀ WINTER RIDING, BEYOND THE SEASON. ⠀ 차가운 공기, 하얗게 물든 풍경. 익숙한 길도 새로운 모험이 되는 계절. ⠀ 겨울만이 선사하는 풍경 속에서 BMW R 1300 GS와 함께 라이딩의 또 다른 매력을 느껴보세요. ⠀ 계",
+      "titleKo": "BMW R 1300 GS와 겨울 라이딩",
+      "summaryKo": "차가운 공기와 하얀 풍경 속 R 1300 GS의 매력을 소개했다.",
+      "publishedAt": "2026-12-21T20:44:40+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-d1d493bf77f1011ad76c",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/p/DhM21e8k_A0/",
+      "titleOriginal": "⠀ THE RIDE GOES ON. ❄️ ⠀ 추운 겨울에도 식지 않는 라이딩에 대한 열정. 겨울을 달리는 라이더들을 위해 BMW 모토라드가 특별한 선물을 준비했습니다. ⠀ WINTER RIDER SUPPORT EVENT에 참여하고, BMW 모토라드 공",
+      "titleKo": "BMW 모토라드 겨울 라이더 지원 이벤트",
+      "summaryKo": "시승 신청과 전시장 시승 완료 시 공식 바라클라바를 주는 이벤트다.",
+      "publishedAt": "2026-12-20T22:40:45+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-5fb6edb9198e8ad85488",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "carousel",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/p/DhFYtRwE6o2/",
+      "titleOriginal": "⠀ WINTER CARE｜겨울철 바이크 관리법 5가지 안전한 라이딩은 세심한 관리에서 시작됩니다. 기온이 낮아지는 겨울철, 소중한 바이크를 최상의 컨디션으로 유지하기 위한 다섯 가지 관리법을 확인해 보세요. ▪️ 타이어 공기압 및 마모 상태 확인 ▪️",
+      "titleKo": "겨울철 바이크 관리법 5가지",
+      "summaryKo": "타이어, 배터리, 브레이크, 세척, 장기 보관 관리법을 정리했다.",
+      "publishedAt": "2026-12-18T01:02:48+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램"
+      ]
+    },
+    {
+      "id": "ig-3df95579b56713579481",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "BMW",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @bmwmotorradkorea",
+      "sourceId": "instagram-bmwmotorradkorea",
+      "account": "bmwmotorradkorea",
+      "url": "https://www.instagram.com/reel/DhCJHdhTchy/",
+      "titleOriginal": "⠀ BMW MOTORRAD KEEP IT PERFECT ⠀ 캠페인 종료까지 단 2주! ⠀ 새로운 라이딩 시즌을 위한 준비, 아직 시작하지 않으셨나요? ⠀ 무상 점검부터 파츠, 라이프스타일, 라이딩 기어 할인까지. BMW 모토라드 KEEP IT PERF",
+      "titleKo": "BMW 모토라드 KEEP IT PERFECT 캠페인",
+      "summaryKo": "무상 점검과 파츠·기어 할인 혜택을 안내하는 캠페인이다.",
+      "publishedAt": "2026-12-16T18:49:12+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-fed359d5377694d3670e",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/reel/Dg7ARHTCtnZ/",
+      "titleOriginal": "KTM ADVENTURE RALLY 특별한 이유는 무엇일까요? 직접 경험한 사람들의 이야기를 들어보세요. SAVE THE DATE! 2027 KTM EUROPE ADVENTURE RALLY 알바니아에서 개최됩니다! 🇦🇱 등록은 2027년 2월 23일 ",
+      "titleKo": "2027 KTM EUROPE ADVENTURE RALLY 알바니아 개최",
+      "summaryKo": "2027년 유럽 어드벤처 랠리 일정과 등록 시작일을 안내했다.",
+      "publishedAt": "2026-12-14T00:17:19+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    },
+    {
+      "id": "ig-fa435e55bbbe4e875fe9",
+      "type": "article",
+      "channel": "instagram",
+      "mediaType": "reel",
+      "brand": "KTM",
+      "region": "kr",
+      "sourceType": "official",
+      "source": "Instagram · @ktm_southkorea",
+      "sourceId": "instagram-ktm_southkorea",
+      "account": "ktm_southkorea",
+      "url": "https://www.instagram.com/reel/DfokprNGhhZ/",
+      "titleOriginal": "THE BEAST 그 자체 🔥 1390 SUPER DUKE RR TRACK 📷 @ktm_official",
+      "titleKo": "KTM 1390 SUPER DUKE RR TRACK, 야수 그 자체",
+      "summaryKo": "1390 SUPER DUKE RR TRACK의 강렬한 모습을 담은 릴스다.",
+      "publishedAt": "2026-11-11T23:58:09+09:00",
+      "language": "ko",
+      "translationStatus": "original",
+      "tags": [
+        "인스타그램",
+        "릴스"
+      ]
+    }
+  ]
+}
