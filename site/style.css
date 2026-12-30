@@ -79,3 +79,24 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 
 /* Official Instagram cards: text-first, no expiring thumbnail dependency. */
 .instagram-band{grid-template-columns:minmax(0,1fr)}.instagram-row .article-link{grid-template-columns:52px minmax(0,1fr)}.instagram-row .article-link::before{content:"IG";display:grid;place-items:center;width:52px;height:52px;border:1px solid var(--line);border-radius:12px;color:#fff;font-size:.72rem;font-weight:800;letter-spacing:.04em;background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045)}.instagram-row[data-brand=KTM] .article-link::before{content:"KTM";background:#f25418;color:#160b07}.instagram-row[data-brand=DUCATI] .article-link::before{content:"DUC";background:#c00;color:#fff}.instagram-row[data-brand=BMW] .article-link::before{content:"BMW";background:linear-gradient(135deg,#1c69d4 50%,#e8e8e8 50%);color:#0b1c30}#content:is([data-article-view=large],[data-article-view=grid]) .instagram-row .article-link::before{width:auto;height:72px;border:0;border-radius:0}@media(max-width:680px){.instagram-row .article-link{grid-template-columns:44px minmax(0,1fr)}.instagram-row .article-link::before{width:44px;height:44px}}
+
+/* Official Instagram previews: lazy official embeds, brand tile as fallback. */
+.instagram-row .article-link::before{content:none}
+.instagram-row .ig-link{grid-template-columns:104px minmax(0,1fr);align-items:start}
+.ig-preview{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:10px;background:var(--raised);isolation:isolate}
+.ig-preview iframe{position:absolute;left:0;top:0;width:326px;height:720px;border:0;background:#fff;opacity:0;transition:opacity .25s ease;transform-origin:0 0;transform:translateY(calc(-54px * var(--ig-scale,1))) scale(var(--ig-scale,1));pointer-events:none}
+.ig-preview.ig-loaded iframe{opacity:1}
+.ig-preview-interactive iframe{pointer-events:auto}
+.ig-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800;letter-spacing:.04em;background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045)}
+.ig-preview[data-brand=KTM] .ig-placeholder{background:#f25418;color:#160b07}
+.ig-preview[data-brand=DUCATI] .ig-placeholder{background:#c00;color:#fff}
+.ig-preview[data-brand=BMW] .ig-placeholder{background:linear-gradient(135deg,#1c69d4 50%,#e8e8e8 50%);color:#0b1c30}
+.ig-preview-link{position:absolute;inset:0;z-index:2}
+.ig-play{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;background:#09080ab8;pointer-events:none}
+.ig-play svg{width:18px;height:18px}
+.ig-copy-link{display:block;color:inherit}
+#content:is([data-article-view=large],[data-article-view=grid]) .instagram-row .ig-preview{aspect-ratio:1/1;border-radius:0}
+#content[data-article-view=large] .instagram-row .ig-preview{aspect-ratio:4/3}
+.ig-video-poster{aspect-ratio:4/5;background:var(--raised)}
+.ig-video-poster .ig-preview{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-radius:0}
+@media(max-width:680px){.instagram-row .ig-link{grid-template-columns:88px minmax(0,1fr)}}

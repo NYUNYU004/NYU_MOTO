@@ -202,8 +202,8 @@ function filtered() {
 }
 function setFilters() {
   for (const el of document.querySelectorAll("[data-brand]")) el.setAttribute("aria-pressed",el.dataset.brand === filter.brand);
-  options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],...(page === "videos" ? [] : [["instagram","공식 인스타그램"]]),["media",domainLabels.media]],"source");
-  const scope = filtered().filter(item => item.type === "video");
+  options($("#source"),[["all","전체 출처"],["official",page === "videos" ? "공식 영상" : page === "articles" ? "공식 홈페이지" : "공식 출처"],["instagram","공식 인스타그램"],["media",domainLabels.media]],"source");
+  const scope = filtered().filter(isVideoItem);
   const choices = [["new","최신순"]];
   if (page !== "videos") choices.push(["notable","주목도순"]);
   if (page === "videos") {
@@ -254,8 +254,74 @@ function summary(item) {
 function title(item) { return escapeHtml(item.titleKo || item.titleOriginal); }
 function dot(item) { return read.has(item.id) ? "" : '<span class="dot" aria-label="읽지 않음"></span>'; }
 function link(item) { return 'href="'+secureUrl(item.url)+'" data-open="'+escapeHtml(item.id)+'"'; }
+function isReel(item) { return item.channel === "instagram" && item.mediaType === "reel"; }
+function isVideoItem(item) { return item.type === "video" || isReel(item); }
+function instagramEmbedUrl(item) {
+  try {
+    const url = new URL(item.url);
+    const match = url.pathname.match(/^\/(p|reel)\/([A-Za-z0-9_-]+)\/?$/);
+    if (url.protocol !== "https:" || !["instagram.com","www.instagram.com"].includes(url.hostname) || !match) return "";
+    return "https://www.instagram.com/"+match[1]+"/"+match[2]+"/embed/";
+  } catch { return ""; }
+}
+function instagramPreview(item, interactive=false) {
+  const embed = instagramEmbedUrl(item);
+  const mark = item.brand === "DUCATI" ? "DUC" : escapeHtml(item.brand || "IG");
+  if (!embed) return '<span class="ig-preview ig-preview-fallback" data-brand="'+escapeHtml(item.brand||"")+'"><span class="ig-placeholder">'+mark+'</span></span>';
+  return '<span class="ig-preview'+(interactive ? " ig-preview-interactive" : "")+'" data-brand="'+escapeHtml(item.brand||"")+'" data-ig-embed="'+embed+'"><span class="ig-placeholder" aria-hidden="true">'+mark+'</span>'+(isReel(item) && !interactive ? '<span class="ig-play" aria-hidden="true">'+icon("play")+'</span>' : "")+(interactive ? "" : '<a class="ig-preview-link" '+link(item)+' aria-label="'+title(item)+' 원본 보기"></a>')+'</span>';
+}
+function layoutInstagramPreview(node) {
+  const width = node.clientWidth;
+  if (width) node.style.setProperty("--ig-scale",String(width/326));
+}
+const instagramObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const node = entry.target;
+    instagramObserver.unobserve(node);
+    if (node.querySelector("iframe")) continue;
+    layoutInstagramPreview(node);
+    const frame = document.createElement("iframe");
+    frame.src = node.dataset.igEmbed;
+    frame.title = "인스타그램 게시물 미리보기";
+    frame.loading = "lazy";
+    frame.referrerPolicy = "no-referrer-when-downgrade";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
+    frame.allowFullscreen = true;
+    frame.addEventListener("load",() => node.classList.add("ig-loaded"),{once:true});
+    node.prepend(frame);
+  }
+},{rootMargin:"500px 0px"}) : null;
+function observeInstagramEmbeds() {
+  document.querySelectorAll("[data-ig-embed]").forEach(node => {
+    layoutInstagramPreview(node);
+    if (instagramObserver) instagramObserver.observe(node);
+    else if (!node.querySelector("iframe")) {
+      const frame = document.createElement("iframe");
+      frame.src = node.dataset.igEmbed;
+      frame.title = "인스타그램 게시물 미리보기";
+      frame.loading = "lazy";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
+      frame.allowFullscreen = true;
+      frame.addEventListener("load",() => node.classList.add("ig-loaded"),{once:true});
+      node.prepend(frame);
+    }
+  });
+}
+let instagramResizeQueued = false;
+window.addEventListener("resize",() => {
+  if (instagramResizeQueued) return;
+  instagramResizeQueued = true;
+  requestAnimationFrame(() => {
+    instagramResizeQueued = false;
+    document.querySelectorAll("[data-ig-embed]").forEach(layoutInstagramPreview);
+  });
+});
 function row(item) {
-  return '<article class="article-row'+(item.channel==="instagram" ? " instagram-row" : "")+(read.has(item.id) ? " read" : "")+'"'+(item.channel==="instagram" ? ' data-brand="'+escapeHtml(item.brand||"")+'"' : "")+'><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
+  if (item.channel === "instagram") {
+    return '<article class="article-row instagram-row'+(read.has(item.id) ? " read" : "")+'" data-brand="'+escapeHtml(item.brand||"")+'"><div class="article-link ig-link">'+instagramPreview(item)+'<div class="article-copy"><a class="ig-copy-link" '+link(item)+'>'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</a></div></div>'+save(item)+'</article>';
+  }
+  return '<article class="article-row'+(read.has(item.id) ? " read" : "")+'"><a class="article-link'+(secureUrl(item.image) ? " with-image" : "")+'" '+link(item)+'>'+image(item)+'<div class="article-copy">'+meta(item)+'<h3>'+dot(item)+title(item)+'</h3>'+summary(item)+timestamp(item)+'</div></a>'+save(item)+'</article>';
 }
 function featured(item) {
   return '<article class="hero'+(read.has(item.id) ? " read" : "")+'"><a '+link(item)+'>'+image(item,true)+'<span class="scrim"></span><div class="hero-copy">'+meta(item)+'<h2>'+dot(item)+title(item)+'</h2>'+summary(item)+timestamp(item)+'</div></a><span class="flag">주요 소식</span>'+save(item)+'</article>';
@@ -269,6 +335,9 @@ function duration(value) {
 function video(item) {
   const views = Number.isFinite(item.views) ? '<span>'+icon("play")+'<span title="조회수 '+item.views.toLocaleString("ko-KR")+'">조회 '+number.format(item.views)+'</span></span>' : "";
   const likes = Number.isFinite(item.likes) ? '<span>'+icon("like")+'<span title="좋아요 '+item.likes.toLocaleString("ko-KR")+'">'+number.format(item.likes)+'</span></span>' : "";
+  if (isReel(item)) {
+    return '<article class="video-card instagram-video-card'+(read.has(item.id) ? " read" : "")+'" data-brand="'+escapeHtml(item.brand||"")+'"><div class="video-poster ig-video-poster">'+instagramPreview(item,true)+'</div><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+videoSummary(item)+timestamp(item)+'</div></article>';
+  }
   return '<article class="video-card'+(read.has(item.id) ? " read" : "")+'"><a class="video-poster'+(item.vertical ? " vertical" : "")+'" '+link(item)+' aria-label="'+title(item)+'">'+image(item)+'<span class="play">'+icon("play")+'</span>'+duration(item.duration)+'</a><div class="video-body"><a '+link(item)+'><h3>'+dot(item)+title(item)+'</h3></a>'+save(item)+meta(item)+videoSummary(item)+(views||likes ? '<p class="meta stats">'+views+likes+'</p>' : "")+timestamp(item)+'</div></article>';
 }
 function section(label,symbol,entries,extra="",more="",preview=entries.length) {
@@ -381,7 +450,7 @@ function home(list) {
     return selected;
   }
   const articles=list.filter(i=>i.type==="article");
-  const videos=list.filter(i=>i.type==="video");
+  const videos=list.filter(isVideoItem);
   const byNews=[...articles].sort(newest);
   const byVideo=[...videos].sort(newest);
   const byImportance=(a,b)=>notable(b)-notable(a)||newest(a,b);
@@ -421,7 +490,7 @@ function render() {
     return;
   }
   const sort = $("#sort").value;
-  const filteredList = filtered().filter(i => (page !== "articles" || i.type === "article") && (page !== "videos" || i.type === "video"));
+  const filteredList = filtered().filter(i => (page !== "articles" || i.type === "article") && (page !== "videos" || isVideoItem(i)));
   const list = page==="saved" ? filteredList : uniqueStories(filteredList);
   const metric = {notable,popular:notable,views:i=>i.views??-1,likes:i=>i.likes??-1}[sort];
   list.sort(metric ? (a,b)=>metric(b)-metric(a)||newest(a,b) : newest);
@@ -432,9 +501,10 @@ function render() {
   else if (page === "home") $("#content").innerHTML = home(list);
   else {
     const type = page==="videos" ? "video-grid video-gallery" : page==="articles" ? "feed-list" : "feed-list mixed";
-    $("#content").innerHTML = '<div class="feed-toolbar"><h1 class="feed-title">'+pages[page]+'</h1>'+ (["videos","articles"].includes(page)?viewControls(page):"")+'</div><div class="'+type+'">'+shown.map(i=>i.type==="video"?video(i):row(i)).join("")+'</div>'+
+    $("#content").innerHTML = '<div class="feed-toolbar"><h1 class="feed-title">'+pages[page]+'</h1>'+ (["videos","articles"].includes(page)?viewControls(page):"")+'</div><div class="'+type+'">'+shown.map(i=>i.type==="video"||(page==="videos"&&isReel(i))?video(i):row(i)).join("")+'</div>'+
       (shown.length<list.length ? '<button type="button" class="load-more" data-action="more">더보기</button>' : "");
   }
+  observeInstagramEmbeds();
   $("#status").textContent = list.length+"건의 소식";
 }
 function route() {
