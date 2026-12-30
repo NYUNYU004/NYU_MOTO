@@ -83,11 +83,21 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 .ig-preview iframe{position:absolute;z-index:1;left:0;top:0;width:326px;height:720px;border:0;background:#fff;opacity:0;transition:opacity .25s ease;transform-origin:0 0;transform:translateY(calc(-54px * var(--ig-scale,1))) scale(var(--ig-scale,1));pointer-events:none}
 .ig-preview.ig-loaded iframe{opacity:1}
 .ig-preview-interactive iframe{pointer-events:auto}
-.ig-placeholder{position:absolute;z-index:0;inset:0;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800;letter-spacing:.04em;background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045);transition:opacity .25s ease;pointer-events:none}
-.ig-preview.ig-loaded .ig-placeholder{display:none}
-.ig-preview[data-brand=KTM] .ig-placeholder{background:#f25418;color:#160b07}
-.ig-preview[data-brand=DUCATI] .ig-placeholder{background:#c00;color:#fff}
-.ig-preview[data-brand=BMW] .ig-placeholder{background:linear-gradient(135deg,#1c69d4 50%,#e8e8e8 50%);color:#0b1c30}
+/* Loading motion: skeleton shimmer + spinner until the thumbnail/embed lands. */
+.ig-skeleton{position:absolute;z-index:0;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--raised);pointer-events:none}
+.ig-skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.09) 50%,transparent 70%);transform:translateX(-100%);animation:ig-shimmer 1.4s ease-in-out infinite}
+.ig-spinner{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.75);animation:ig-spin .8s linear infinite}
+.ig-preview.ig-loaded .ig-skeleton{display:none}
+.ig-preview.ig-loading .ig-skeleton{z-index:2;background:rgba(9,8,10,.35)}
+@keyframes ig-shimmer{to{transform:translateX(100%)}}
+@keyframes ig-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ig-skeleton::after,.ig-spinner{animation:none}.ig-thumb,.ig-preview iframe{transition:none}}
+.ig-thumb{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease}
+.ig-thumb.ig-thumb-loaded{opacity:1}
+.ig-play-btn{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:50%;color:#fff;background:#09080ab8;cursor:pointer}
+.ig-play-btn svg{width:24px;height:24px}
+.ig-play-btn:hover,.ig-play-btn:focus-visible{background:#09080ae0}
+.ig-preview.ig-loading .ig-play-btn{display:none}
 .ig-preview-link{position:absolute;inset:0;z-index:2}
 .ig-play{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;background:#09080ab8;pointer-events:none}
 .ig-play svg{width:18px;height:18px}

@@ -264,11 +264,25 @@ function instagramEmbedUrl(item) {
     return "https://www.instagram.com/"+match[1]+"/"+match[2]+"/embed/";
   } catch { return ""; }
 }
+// Fast path: show the collected thumbnail image immediately (skeleton shimmer
+// while it loads) and only load the heavy embed iframe when a reel's play
+// button is pressed. Items without a thumbnail keep the lazy-embed fallback.
+function igSkeleton() {
+  return '<span class="ig-skeleton" aria-hidden="true"><span class="ig-spinner"></span></span>';
+}
 function instagramPreview(item, interactive=false) {
   const embed = instagramEmbedUrl(item);
-  const mark = item.brand === "DUCATI" ? "DUC" : escapeHtml(item.brand || "IG");
-  if (!embed) return '<span class="ig-preview ig-preview-fallback" data-brand="'+escapeHtml(item.brand||"")+'"><span class="ig-placeholder">'+mark+'</span></span>';
-  return '<span class="ig-preview'+(interactive ? " ig-preview-interactive" : "")+'" data-brand="'+escapeHtml(item.brand||"")+'" data-ig-embed="'+embed+'"><span class="ig-placeholder" aria-hidden="true">'+mark+'</span>'+(isReel(item) && !interactive ? '<span class="ig-play" aria-hidden="true">'+icon("play")+'</span>' : "")+(interactive ? "" : '<a class="ig-preview-link" '+link(item)+' aria-label="'+title(item)+' 원본 보기"></a>')+'</span>';
+  const thumb = secureUrl(item.image);
+  const brand = escapeHtml(item.brand||"");
+  if (thumb) {
+    const img = '<img class="ig-thumb" src="'+thumb+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+    if (interactive) {
+      return '<span class="ig-preview ig-preview-interactive" data-brand="'+brand+'" data-ig-embed-url="'+embed+'">'+igSkeleton()+img+'<button type="button" class="ig-play-btn" aria-label="'+title(item)+' 재생">'+icon("play")+'</button></span>';
+    }
+    return '<span class="ig-preview" data-brand="'+brand+'" data-ig-embed-url="'+embed+'">'+igSkeleton()+img+(isReel(item) ? '<span class="ig-play" aria-hidden="true">'+icon("play")+'</span>' : "")+'<a class="ig-preview-link" '+link(item)+' aria-label="'+title(item)+' 원본 보기"></a></span>';
+  }
+  if (!embed) return '<span class="ig-preview ig-preview-fallback" data-brand="'+brand+'">'+igSkeleton()+'</span>';
+  return '<span class="ig-preview'+(interactive ? " ig-preview-interactive" : "")+'" data-brand="'+brand+'" data-ig-embed="'+embed+'">'+igSkeleton()+(isReel(item) && !interactive ? '<span class="ig-play" aria-hidden="true">'+icon("play")+'</span>' : "")+(interactive ? "" : '<a class="ig-preview-link" '+link(item)+' aria-label="'+title(item)+' 원본 보기"></a>')+'</span>';
 }
 function layoutInstagramPreview(node) {
   const width = node.clientWidth;
@@ -276,39 +290,64 @@ function layoutInstagramPreview(node) {
 }
 function markInstagramLoaded(node) {
   node.classList.add("ig-loaded");
-  node.querySelector(".ig-placeholder")?.remove();
+  node.classList.remove("ig-loading");
+  node.querySelector(".ig-skeleton")?.remove();
+  node.querySelector(".ig-thumb")?.remove();
+  node.querySelector(".ig-play-btn")?.remove();
+}
+function loadInstagramEmbed(node) {
+  if (!node || node.querySelector("iframe")) return;
+  const src = node.dataset.igEmbed || node.dataset.igEmbedUrl;
+  if (!src) return;
+  layoutInstagramPreview(node);
+  node.classList.add("ig-loading");
+  if (!node.querySelector(".ig-skeleton")) node.insertAdjacentHTML("afterbegin",igSkeleton());
+  const frame = document.createElement("iframe");
+  frame.src = src;
+  frame.title = "인스타그램 게시물 미리보기";
+  frame.loading = "lazy";
+  frame.referrerPolicy = "no-referrer-when-downgrade";
+  frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
+  frame.allowFullscreen = true;
+  frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
+  node.prepend(frame);
 }
 const instagramObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
-    const node = entry.target;
-    instagramObserver.unobserve(node);
-    if (node.querySelector("iframe")) continue;
-    layoutInstagramPreview(node);
-    const frame = document.createElement("iframe");
-    frame.src = node.dataset.igEmbed;
-    frame.title = "인스타그램 게시물 미리보기";
-    frame.loading = "lazy";
-    frame.referrerPolicy = "no-referrer-when-downgrade";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
-    frame.allowFullscreen = true;
-    frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
-    node.prepend(frame);
+    instagramObserver.unobserve(entry.target);
+    loadInstagramEmbed(entry.target);
   }
 },{rootMargin:"500px 0px"}) : null;
 function observeInstagramEmbeds() {
-  document.querySelectorAll("[data-ig-embed]").forEach(node => {
+  document.querySelectorAll(".ig-preview").forEach(node => {
     layoutInstagramPreview(node);
-    if (instagramObserver) instagramObserver.observe(node);
-    else if (!node.querySelector("iframe")) {
-      const frame = document.createElement("iframe");
-      frame.src = node.dataset.igEmbed;
-      frame.title = "인스타그램 게시물 미리보기";
-      frame.loading = "lazy";
-      frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
-      frame.allowFullscreen = true;
-      frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
-      node.prepend(frame);
+    const img = node.querySelector(".ig-thumb");
+    if (img && !img.dataset.igBound) {
+      img.dataset.igBound = "1";
+      const done = () => { img.classList.add("ig-thumb-loaded"); node.querySelector(".ig-skeleton")?.remove(); };
+      if (img.complete && img.naturalWidth) done();
+      else {
+        img.addEventListener("load",done,{once:true});
+        img.addEventListener("error",() => {
+          // Expired thumbnail URL: fall back to the lazy embed.
+          img.remove();
+          if (node.dataset.igEmbedUrl) {
+            node.dataset.igEmbed = node.dataset.igEmbedUrl;
+            if (instagramObserver) instagramObserver.observe(node);
+            else loadInstagramEmbed(node);
+          }
+        },{once:true});
+      }
+    }
+    const playBtn = node.querySelector(".ig-play-btn");
+    if (playBtn && !playBtn.dataset.igBound) {
+      playBtn.dataset.igBound = "1";
+      playBtn.addEventListener("click",() => loadInstagramEmbed(node));
+    }
+    if (node.dataset.igEmbed) {
+      if (instagramObserver) instagramObserver.observe(node);
+      else loadInstagramEmbed(node);
     }
   });
 }
@@ -318,7 +357,7 @@ window.addEventListener("resize",() => {
   instagramResizeQueued = true;
   requestAnimationFrame(() => {
     instagramResizeQueued = false;
-    document.querySelectorAll("[data-ig-embed]").forEach(layoutInstagramPreview);
+    document.querySelectorAll(".ig-preview").forEach(layoutInstagramPreview);
   });
 });
 function row(item) {
