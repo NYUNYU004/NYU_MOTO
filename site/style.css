@@ -105,3 +105,17 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 /* Instagram home split: posts and reels side by side like other lower sections. */
 .instagram-reels .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #content[data-article-view=grid] .instagram-posts .article-section-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Instagram posts on home: card grid on desktop regardless of article view mode,
+   so photo and text keep normal proportions and balance the reels column. */
+.ig-preview iframe{background:var(--raised)}
+.ig-preview:not(.ig-preview-interactive) iframe{transform:translate(calc(-4px * var(--ig-scale,1)),calc(-57px * var(--ig-scale,1))) scale(calc(var(--ig-scale,1) * 1.03))}
+@media(min-width:681px){
+  .instagram-row .ig-link{grid-template-columns:clamp(120px,18%,168px) minmax(0,1fr)}
+  #content[data-article-view] .instagram-posts .article-section-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #content[data-article-view] .instagram-posts .instagram-row{position:relative;display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+  #content[data-article-view] .instagram-posts .ig-link{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:0}
+  #content[data-article-view] .instagram-posts .instagram-row .ig-preview{width:100%;aspect-ratio:1/1;border-radius:0;flex:none}
+  #content[data-article-view] .instagram-posts .article-copy{width:auto;min-width:0;padding:10px 38px 12px 10px}
+  #content[data-article-view] .instagram-posts .instagram-row>.save{position:absolute;right:0;top:0;z-index:3;background:var(--panel);border-radius:8px}
+}
