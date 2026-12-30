@@ -109,7 +109,16 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 /* Instagram posts on home: card grid on desktop regardless of article view mode,
    so photo and text keep normal proportions and balance the reels column. */
 .ig-preview iframe{background:var(--raised)}
-.ig-preview:not(.ig-preview-interactive) iframe{transform:translate(calc(-4px * var(--ig-scale,1)),calc(-57px * var(--ig-scale,1))) scale(calc(var(--ig-scale,1) * 1.03))}
+/* Embed geometry (326px wide): ~54px header, then a 4:5 media box.
+   Posts fill that box except a white margin at the edges, so zoom 1.12
+   and center-crop ~18px per side to push the margin out of the card. */
+.ig-preview:not(.ig-preview-interactive) iframe{transform:translate(calc(-20px * var(--ig-scale,1)),calc(-62px * var(--ig-scale,1))) scale(calc(var(--ig-scale,1) * 1.12))}
+/* Reels are 9:16 video letterboxed inside the same 4:5 media box
+   (video ~229px wide, ~48px white bars per side, footer below).
+   Zoom 1.46 makes the video fill the card width and center-crops
+   vertically inside the 4:5 poster, pushing bars and footer out.
+   The play button stays at the card center and remains clickable. */
+.ig-preview-interactive iframe{transform:translate(calc(-75px * var(--ig-scale,1)),calc(-172px * var(--ig-scale,1))) scale(calc(var(--ig-scale,1) * 1.46))}
 @media(min-width:681px){
   .instagram-row .ig-link{grid-template-columns:clamp(120px,18%,168px) minmax(0,1fr)}
   #content[data-article-view] .instagram-posts .article-section-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
