@@ -84,10 +84,11 @@ dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85dvh;border
 .instagram-row .article-link::before{content:none}
 .instagram-row .ig-link{grid-template-columns:104px minmax(0,1fr);align-items:start}
 .ig-preview{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:10px;background:var(--raised);isolation:isolate}
-.ig-preview iframe{position:absolute;left:0;top:0;width:326px;height:720px;border:0;background:#fff;opacity:0;transition:opacity .25s ease;transform-origin:0 0;transform:translateY(calc(-54px * var(--ig-scale,1))) scale(var(--ig-scale,1));pointer-events:none}
+.ig-preview iframe{position:absolute;z-index:1;left:0;top:0;width:326px;height:720px;border:0;background:#fff;opacity:0;transition:opacity .25s ease;transform-origin:0 0;transform:translateY(calc(-54px * var(--ig-scale,1))) scale(var(--ig-scale,1));pointer-events:none}
 .ig-preview.ig-loaded iframe{opacity:1}
 .ig-preview-interactive iframe{pointer-events:auto}
-.ig-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800;letter-spacing:.04em;background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045)}
+.ig-placeholder{position:absolute;z-index:0;inset:0;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800;letter-spacing:.04em;background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045);transition:opacity .25s ease;pointer-events:none}
+.ig-preview.ig-loaded .ig-placeholder{opacity:0;visibility:hidden}
 .ig-preview[data-brand=KTM] .ig-placeholder{background:#f25418;color:#160b07}
 .ig-preview[data-brand=DUCATI] .ig-placeholder{background:#c00;color:#fff}
 .ig-preview[data-brand=BMW] .ig-placeholder{background:linear-gradient(135deg,#1c69d4 50%,#e8e8e8 50%);color:#0b1c30}
