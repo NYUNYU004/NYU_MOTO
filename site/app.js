@@ -265,8 +265,10 @@ function instagramEmbedUrl(item) {
   } catch { return ""; }
 }
 // Fast path: show the collected thumbnail image immediately (skeleton shimmer
-// while it loads) and only load the heavy embed iframe when a reel's play
-// button is pressed. Items without a thumbnail keep the lazy-embed fallback.
+// while it loads). Reel embeds preload behind the thumbnail when the card
+// nears the viewport (small concurrency cap), then the thumbnail overlay is
+// removed so a single click lands on the embed's own play button. Items
+// without a thumbnail keep the lazy-embed fallback.
 function igSkeleton() {
   return '<span class="ig-skeleton" aria-hidden="true"><span class="ig-spinner"></span></span>';
 }
@@ -290,18 +292,43 @@ function layoutInstagramPreview(node) {
 }
 function markInstagramLoaded(node) {
   node.classList.add("ig-loaded");
-  node.classList.remove("ig-loading");
+  node.classList.remove("ig-loading","ig-preloading");
   node.querySelector(".ig-skeleton")?.remove();
   node.querySelector(".ig-thumb")?.remove();
   node.querySelector(".ig-play-btn")?.remove();
 }
-function loadInstagramEmbed(node) {
-  if (!node || node.querySelector("iframe")) return;
+// Cap concurrent embed preloads so a screenful of reels does not stall scroll.
+let igEmbedActive = 0;
+const igEmbedQueue = [];
+function pumpInstagramQueue() {
+  while (igEmbedActive < 3 && igEmbedQueue.length) {
+    const next = igEmbedQueue.shift();
+    if (!next.isConnected || next.querySelector("iframe")) continue;
+    startInstagramEmbed(next,true);
+  }
+}
+function loadInstagramEmbed(node,preload=false) {
+  if (!node || node.querySelector("iframe") || node.dataset.igQueued) return;
+  if (preload && igEmbedActive >= 3) {
+    node.dataset.igQueued = "1";
+    igEmbedQueue.push(node);
+    return;
+  }
+  startInstagramEmbed(node,preload);
+}
+function startInstagramEmbed(node,preload=false) {
   const src = node.dataset.igEmbed || node.dataset.igEmbedUrl;
-  if (!src) return;
+  if (!src || node.querySelector("iframe")) return;
+  delete node.dataset.igQueued;
   layoutInstagramPreview(node);
-  node.classList.add("ig-loading");
+  // Preloading behind a visible thumbnail only gets a corner spinner;
+  // a user-initiated load (or no thumbnail) gets the full loading motion.
+  const behindThumb = preload && node.querySelector(".ig-thumb");
+  node.classList.add(behindThumb ? "ig-preloading" : "ig-loading");
   if (!node.querySelector(".ig-skeleton")) node.insertAdjacentHTML("afterbegin",igSkeleton());
+  igEmbedActive++;
+  let released = false;
+  const release = () => { if (!released) { released = true; igEmbedActive--; pumpInstagramQueue(); } };
   const frame = document.createElement("iframe");
   frame.src = src;
   frame.title = "인스타그램 게시물 미리보기";
@@ -309,7 +336,9 @@ function loadInstagramEmbed(node) {
   frame.referrerPolicy = "no-referrer-when-downgrade";
   frame.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
   frame.allowFullscreen = true;
-  frame.addEventListener("load",() => markInstagramLoaded(node),{once:true});
+  frame.addEventListener("load",() => { markInstagramLoaded(node); release(); },{once:true});
+  frame.addEventListener("error",release,{once:true});
+  setTimeout(release,20000);
   node.prepend(frame);
 }
 const instagramObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
@@ -319,13 +348,22 @@ const instagramObserver = "IntersectionObserver" in window ? new IntersectionObs
     loadInstagramEmbed(entry.target);
   }
 },{rootMargin:"500px 0px"}) : null;
+// Reel cards preload their embed a bit before they scroll into view so the
+// first click plays instead of merely loading the embed.
+const instagramReelObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    instagramReelObserver.unobserve(entry.target);
+    loadInstagramEmbed(entry.target,true);
+  }
+},{rootMargin:"350px 0px"}) : null;
 function observeInstagramEmbeds() {
   document.querySelectorAll(".ig-preview").forEach(node => {
     layoutInstagramPreview(node);
     const img = node.querySelector(".ig-thumb");
     if (img && !img.dataset.igBound) {
       img.dataset.igBound = "1";
-      const done = () => { img.classList.add("ig-thumb-loaded"); node.querySelector(".ig-skeleton")?.remove(); };
+      const done = () => { img.classList.add("ig-thumb-loaded"); if (!node.classList.contains("ig-preloading") && !node.classList.contains("ig-loading")) node.querySelector(".ig-skeleton")?.remove(); };
       if (img.complete && img.naturalWidth) done();
       else {
         img.addEventListener("load",done,{once:true});
@@ -343,7 +381,22 @@ function observeInstagramEmbeds() {
     const playBtn = node.querySelector(".ig-play-btn");
     if (playBtn && !playBtn.dataset.igBound) {
       playBtn.dataset.igBound = "1";
-      playBtn.addEventListener("click",() => loadInstagramEmbed(node));
+      playBtn.addEventListener("click",() => {
+        if (node.querySelector("iframe")) {
+          // Embed still preloading: switch to the full loading motion.
+          node.classList.remove("ig-preloading");
+          node.classList.add("ig-loading");
+          if (!node.querySelector(".ig-skeleton")) node.insertAdjacentHTML("afterbegin",igSkeleton());
+        } else {
+          // Not preloaded yet (queued or observer missed): load now.
+          const queuedAt = igEmbedQueue.indexOf(node);
+          if (queuedAt >= 0) igEmbedQueue.splice(queuedAt,1);
+          delete node.dataset.igQueued;
+          startInstagramEmbed(node);
+        }
+      });
+      if (instagramReelObserver) instagramReelObserver.observe(node);
+      else loadInstagramEmbed(node,true);
     }
     if (node.dataset.igEmbed) {
       if (instagramObserver) instagramObserver.observe(node);
