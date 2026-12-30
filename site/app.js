@@ -464,6 +464,8 @@ function home(list) {
   }
   const official=articles.filter(i=>i.sourceType==="official"&&i.channel!=="instagram").sort(newest);
   const instagram=articles.filter(i=>i.channel==="instagram").sort(newest);
+  const instagramPosts=instagram.filter(i=>!isReel(i));
+  const instagramReels=instagram.filter(isReel);
   const scored=[...(official.length?official:articles)].sort(byImportance);
   const localCandidates=articles.filter(i=>i.region==="kr"&&i.sourceType==="official"&&i.channel!=="instagram").sort(newest);
   const mediaCandidates=articles.filter(i=>i.sourceType==="media").sort(newest);
@@ -472,13 +474,14 @@ function home(list) {
   const top=splitHome.matches?take(scored,Math.min(counts.popularNews,Math.max(0,scored.length-3))):[];
   const local=take(localCandidates,3);
   const recent=take(official,counts.recentNews);
+  const instagramPostPool=extend(take(instagramPosts,4),instagramPosts);
+  const instagramReelPool=extend(take(instagramReels,small?2:4),instagramReels);
   const latestVideos=take(videoCandidates,counts.recentVideo);
   const media=take(mediaCandidates,small?3:4);
   const topPool=top.length?extend(top,scored):[],localPool=local.length?extend(local,localCandidates):[],recentPool=recent.length?extend(recent,official):[],videoPool=extend(latestVideos,videoCandidates),mediaPool=media.length?extend(media,mediaCandidates):[];
-  const instagramPool=extend(take(instagram,small?4:6),instagram);
   return (lead?'<div class="lead">'+featured(lead)+section("지금 주목할 소식","bolt",topPool,"trending","articles",top.length)+'</div>':"")+
     '<div class="middle">'+section("공식 홈페이지 최신 소식","article",recentPool,"","articles",recent.length)+section("최신 영상","video",videoPool,"film","videos",latestVideos.length)+'</div>'+
-    (instagramPool.length?'<div class="lower instagram-band">'+section("공식 인스타그램","instagram",instagramPool,"instagram","articles",Math.min(instagramPool.length,small?4:6))+'</div>':"")+
+    (instagramPostPool.length||instagramReelPool.length?'<div class="lower instagram-band">'+section("인스타그램 글","instagram",instagramPostPool,"instagram instagram-posts","articles",Math.min(instagramPostPool.length,4))+section("인스타그램 영상","video",instagramReelPool,"film instagram instagram-reels","videos",Math.min(instagramReelPool.length,small?2:4))+'</div>':"")+
     '<div class="lower">'+section("국내 라이더 소식","globe",localPool,"","articles",local.length)+section("미디어·기타 소식","article",mediaPool,"","articles",media.length)+'</div>';
 }
 function render() {
